@@ -1,0 +1,52 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Laundrypress.App</RootNamespace>
+    <Version>1.0.0</Version>
+    <AssemblyVersion>1.0.0.0</AssemblyVersion>
+    <Product>Laundrypress</Product>
+    <Company>Laundrypress</Company>
+    <Copyright>Copyright © Laundrypress</Copyright>
+    <Description>Application de gestion de pressing, commandes, paiements et clients.</Description>
+    <ApplicationIcon>Resources\app.ico</ApplicationIcon>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Npgsql" Version="9.*" />
+    <PackageReference Include="Dapper" Version="2.*" />
+    <PackageReference Include="BCrypt.Net-Next" Version="4.*" />
+    <PackageReference Include="QuestPDF" Version="2026.9.2" />
+    <PackageReference Include="QRCoder" Version="1.9.0" />
+    <PackageReference Include="OpenCvSharp4" Version="4.14.0.20261127" />
+    <PackageReference Include="OpenCvSharp4.runtime.win" Version="4.14.0.20261127" />
+    <PackageReference Include="OpenCvSharp4.WpfExtensions" Version="4.14.0.20261127" />
+  </ItemGroup>
+
+  <!-- La galerie et ses données/outils de test ne doivent pas exister dans Release. -->
+  <ItemGroup Condition="'$(Configuration)' == 'Release'">
+    <Compile Remove="Views\GalerieWindow.xaml.cs" />
+    <Compile Remove="ViewModels\GalerieViewModel.cs" />
+    <Page Remove="Views\GalerieWindow.xaml" />
+  </ItemGroup>
+
+  <!-- Scripts SQL embarqués pour l'initialisation automatique de la base -->
+  <ItemGroup>
+    <Resource Include="Resources\app.ico" />
+    <EmbeddedResource Include="..\Database\schema.sql" LogicalName="schema.sql" />
+    <EmbeddedResource Include="..\Database\seed.sql" LogicalName="seed.sql" />
+    <EmbeddedResource Include="..\Database\seed_demo.sql" LogicalName="seed_demo.sql" />
+  </ItemGroup>
+
+  <!-- Copie le fichier de configuration local s'il existe (jamais commité) -->
+  <ItemGroup>
+    <None Include="..\appsettings.json" Link="appsettings.json"
+          CopyToOutputDirectory="PreserveNewest"
+          Condition="Exists('..\appsettings.json')" />
+  </ItemGroup>
+
+</Project>

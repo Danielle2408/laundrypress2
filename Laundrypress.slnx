@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="Laundrypress.App/Laundrypress.App.csproj" />
+  <Project Path="Laundrypress.Tests/Laundrypress.Tests.csproj" />
+</Solution>
