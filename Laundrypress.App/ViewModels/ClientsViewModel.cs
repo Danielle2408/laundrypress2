@@ -100,6 +100,8 @@ public class ClientsViewModel : ViewModelBase, IDisposable
     private string _telephone = string.Empty;
     private string _email = string.Empty;
     private string _adresse = string.Empty;
+    private bool _accepteWhatsApp;
+    private bool _accepteWhatsAppInitial;
 
     // Copie de référence pour détecter les modifications non enregistrées
     private string _nomInitial = string.Empty;
@@ -416,6 +418,8 @@ public class ClientsViewModel : ViewModelBase, IDisposable
         }
     }
 
+    public bool AccepteWhatsApp { get => _accepteWhatsApp; set { if (SetProperty(ref _accepteWhatsApp, value)) OnPropertyChanged(nameof(AModificationsNonEnregistrees)); } }
+
     public string ErreurNom { get => _erreurNom; private set => SetProperty(ref _erreurNom, value); }
     public string ErreurTelephone { get => _erreurTelephone; private set => SetProperty(ref _erreurTelephone, value); }
     public string ErreurEmail { get => _erreurEmail; private set => SetProperty(ref _erreurEmail, value); }
@@ -452,7 +456,7 @@ public class ClientsViewModel : ViewModelBase, IDisposable
         (!string.Equals(Nom, _nomInitial, StringComparison.Ordinal) ||
          !string.Equals(Telephone, _telephoneInitial, StringComparison.Ordinal) ||
          !string.Equals(Email, _emailInitial, StringComparison.Ordinal) ||
-         !string.Equals(Adresse, _adresseInitial, StringComparison.Ordinal));
+         !string.Equals(Adresse, _adresseInitial, StringComparison.Ordinal) || _accepteWhatsApp != _accepteWhatsAppInitial);
 
     // ==================== ONGLET HISTORIQUE ====================
 
@@ -699,6 +703,7 @@ public class ClientsViewModel : ViewModelBase, IDisposable
                 Telephone = Telephone,
                 Email = Email,
                 Adresse = Adresse,
+                AccepteWhatsApp = AccepteWhatsApp,
                 PointsFidelite = estCreation ? 0 : ClientSelectionne!.PointsFidelite,
                 CreeLe = estCreation ? DateTime.Now : ClientSelectionne!.Client.CreeLe
             };
@@ -813,11 +818,13 @@ public class ClientsViewModel : ViewModelBase, IDisposable
         _telephoneInitial = telephoneFormate;
         _emailInitial = email;
         _adresseInitial = adresse;
+        _accepteWhatsAppInitial = client.AccepteWhatsApp;
 
         _nom = client.Nom;
         _telephone = telephoneFormate;
         _email = email;
         _adresse = adresse;
+        AccepteWhatsApp = client.AccepteWhatsApp;
 
         OnPropertyChanged(nameof(Nom));
         OnPropertyChanged(nameof(Telephone));
@@ -835,11 +842,13 @@ public class ClientsViewModel : ViewModelBase, IDisposable
             _telephoneInitial = string.Empty;
             _emailInitial = string.Empty;
             _adresseInitial = string.Empty;
+            _accepteWhatsAppInitial = false;
 
             _nom = string.Empty;
             _telephone = string.Empty;
             _email = string.Empty;
             _adresse = string.Empty;
+            AccepteWhatsApp = false;
 
             OnPropertyChanged(nameof(Nom));
             OnPropertyChanged(nameof(Telephone));
