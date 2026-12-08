@@ -33,7 +33,7 @@ public class ClientRepository : IClientRepository
         if (critere is null)
         {
             const string sqlTous = @"
-                SELECT id, nom, telephone, email, adresse, points_fidelite, cree_le
+                SELECT id, nom, telephone, email, adresse, points_fidelite, accepte_whatsapp, cree_le
                 FROM client
                 ORDER BY LOWER(nom), id
                 LIMIT @limite;";
@@ -43,7 +43,7 @@ public class ClientRepository : IClientRepository
         }
 
         const string sqlFiltre = @"
-            SELECT id, nom, telephone, email, adresse, points_fidelite, cree_le
+            SELECT id, nom, telephone, email, adresse, points_fidelite, accepte_whatsapp, cree_le
             FROM client
             WHERE nom ILIKE @motifNom ESCAPE '\'
                OR (@avecChiffres AND telephone LIKE @motifTelephone ESCAPE '\')
@@ -92,7 +92,7 @@ public class ClientRepository : IClientRepository
     public Client? ObtenirParId(int id)
     {
         const string sql = @"
-            SELECT id, nom, telephone, email, adresse, points_fidelite, cree_le
+            SELECT id, nom, telephone, email, adresse, points_fidelite, accepte_whatsapp, cree_le
             FROM client
             WHERE id = @id
             LIMIT 1;";
@@ -107,7 +107,7 @@ public class ClientRepository : IClientRepository
             return null;
 
         const string sql = @"
-            SELECT id, nom, telephone, email, adresse, points_fidelite, cree_le
+            SELECT id, nom, telephone, email, adresse, points_fidelite, accepte_whatsapp, cree_le
             FROM client
             WHERE telephone = @telephone
             LIMIT 1;";
@@ -121,8 +121,8 @@ public class ClientRepository : IClientRepository
         ArgumentNullException.ThrowIfNull(client);
 
         const string sql = @"
-            INSERT INTO client (nom, telephone, email, adresse, points_fidelite)
-            VALUES (@Nom, @Telephone, @Email, @Adresse, @PointsFidelite)
+            INSERT INTO client (nom, telephone, email, adresse, points_fidelite, accepte_whatsapp)
+            VALUES (@Nom, @Telephone, @Email, @Adresse, @PointsFidelite, @AccepteWhatsApp)
             RETURNING id;";
 
         using var connexion = _fabrique.CreerOuverte();
@@ -132,7 +132,8 @@ public class ClientRepository : IClientRepository
             client.Telephone,
             client.Email,
             client.Adresse,
-            client.PointsFidelite
+            client.PointsFidelite,
+            client.AccepteWhatsApp
         });
     }
 
@@ -148,6 +149,7 @@ public class ClientRepository : IClientRepository
                 telephone = @Telephone,
                 email = @Email,
                 adresse = @Adresse
+                , accepte_whatsapp = @AccepteWhatsApp
             WHERE id = @Id;";
 
         using var connexion = _fabrique.CreerOuverte();
@@ -157,8 +159,16 @@ public class ClientRepository : IClientRepository
             client.Nom,
             client.Telephone,
             client.Email,
-            client.Adresse
+            client.Adresse,
+            client.AccepteWhatsApp
         });
+    }
+
+    public void DefinirConsentementWhatsApp(int clientId, bool accepte)
+    {
+        const string sql = "UPDATE client SET accepte_whatsapp = CAST(@accepte AS boolean) WHERE id = CAST(@clientId AS integer);";
+        using var connexion = _fabrique.CreerOuverte();
+        connexion.Execute(sql, new { clientId, accepte });
     }
 
     public void Supprimer(int id)

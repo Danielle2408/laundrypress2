@@ -84,7 +84,7 @@ ON CONFLICT DO NOTHING;
 
 -- ======================= PARAMÈTRES PAR DÉFAUT =======================
 
-INSERT INTO parametre (cle, valeur) VALUES ('nom_pressing',               'Laundrypress')           ON CONFLICT DO NOTHING;
+INSERT INTO parametre (cle, valeur) VALUES ('nom_pressing',               'laundrypress')          ON CONFLICT DO NOTHING;
 INSERT INTO parametre (cle, valeur) VALUES ('adresse',                    'Yaoundé, Cameroun')      ON CONFLICT DO NOTHING;
 INSERT INTO parametre (cle, valeur) VALUES ('telephone',                  '+237 600 000 000')       ON CONFLICT DO NOTHING;
 INSERT INTO parametre (cle, valeur) VALUES ('devise',                     'FCFA')                   ON CONFLICT DO NOTHING;

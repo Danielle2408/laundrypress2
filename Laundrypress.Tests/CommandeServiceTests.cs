@@ -100,7 +100,8 @@ public class CommandeServiceTests
                     PrixUnitaire = ligne.PrixUnitaire,
                     Couleur = ligne.Couleur,
                     Remarque = ligne.Remarque,
-                    Photo = ligne.Photo
+                    Photo = ligne.Photo,
+                    LibellePersonnalise = ligne.LibellePersonnalise
                 });
             }
 
@@ -695,6 +696,19 @@ public class CommandeServiceTests
         Assert.Null(hist.AncienStatut);
         Assert.Equal(StatutCommande.Recu, hist.NouveauStatut);
         Assert.Equal(10, hist.UtilisateurId);
+    }
+
+    [Fact]
+    public async Task CreerAsync_AcceptePlusieursArticlesEtConserveLeLibelleAutre()
+    {
+        ConfigurerContexteNominal(); _tarifs.Tarifs[(1,9)]=700m;
+        var resultat=await CreerService().CreerAsync(new NouvelleCommande
+        {
+            ClientId=1,
+            Lignes=[new NouvelleLigne{TypeVetementId=1,ServiceId=1,Quantite=2},new NouvelleLigne{TypeVetementId=9,ServiceId=1,Quantite=1,LibellePersonnalise="Robe de soirée"}]
+        });
+        Assert.True(resultat.Succes); Assert.Equal(2,_depot.Lignes.Count); Assert.Equal(1700m,resultat.MontantTotal);
+        Assert.Equal("Robe de soirée",_depot.Lignes[1].LibellePersonnalise);
     }
 
     [Fact]

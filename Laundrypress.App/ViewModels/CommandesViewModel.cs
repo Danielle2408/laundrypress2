@@ -34,6 +34,7 @@ public sealed class CommandesViewModel : ViewModelBase
     private Dictionary<StatutCommande, int> _comptes = [];
     private string? _ticketDepuisIncidents;
     private bool _factureEnCours;
+    private bool _notificationEnCours;
 
     public CommandesViewModel()
     {
@@ -59,6 +60,9 @@ public sealed class CommandesViewModel : ViewModelBase
             if (Selection is { } commande)
                 NavigationService.Naviguer(Ecrans.Incidents, new ParametreIncidentTicket(commande.NumeroTicket));
         }, () => PeutDeclarerIncident && Selection is not null);
+        EnvoyerFactureWhatsAppCommand = new RelayCommand(async () => await EnvoyerWhatsAppAsync(false), () => PeutMessagerie && Selection is not null && !NotificationEnCours);
+        EnvoyerRappelWhatsAppCommand = new RelayCommand(async () => await EnvoyerWhatsAppAsync(true), () => PeutMessagerie && Selection?.Statut == StatutCommande.Pret && !NotificationEnCours);
+        EnvoyerAvisPretWhatsAppCommand = new RelayCommand(async()=>await EnvoyerAvisPretWhatsAppAsync(),()=>PeutMessagerie&&Selection?.Statut==StatutCommande.Pret&&!NotificationEnCours);
         _ = ChargerInitialAsync();
     }
 
@@ -77,6 +81,13 @@ public sealed class CommandesViewModel : ViewModelBase
     public RelayCommand RelaverCommand { get; }
     public RelayCommand AnnulerCommand { get; }
     public RelayCommand DeclarerIncidentCommand { get; }
+    public RelayCommand EnvoyerFactureWhatsAppCommand { get; }
+    public RelayCommand EnvoyerRappelWhatsAppCommand { get; }
+    public RelayCommand EnvoyerAvisPretWhatsAppCommand { get; }
+    public ObservableCollection<NotificationClient> HistoriqueMessages { get; } = [];
+    public bool PeutMessagerie => App.Auth.PeutAcceder(Ecrans.Retrait);
+    public bool NotificationEnCours { get=>_notificationEnCours; private set { if(SetProperty(ref _notificationEnCours,value)){EnvoyerFactureWhatsAppCommand.RaiseCanExecuteChanged();EnvoyerRappelWhatsAppCommand.RaiseCanExecuteChanged();EnvoyerAvisPretWhatsAppCommand.RaiseCanExecuteChanged();} } }
+    public string MessageNotification { get; private set; } = string.Empty;
     public bool PeutDeclarerIncident => App.Auth.PeutAcceder(Ecrans.Incidents);
     public StatutCommande StatutAction => Selection?.Statut switch
     { StatutCommande.Recu => StatutCommande.EnTraitement, StatutCommande.EnTraitement => StatutCommande.Pret, _ => StatutCommande.Recu };
@@ -101,7 +112,7 @@ public sealed class CommandesViewModel : ViewModelBase
     public CommandeListeItem? Selection
     {
         get => _selection;
-        set { if (SetProperty(ref _selection, value)) { OnPropertyChanged(nameof(AfficherDetail)); OnPropertyChanged(nameof(StatutAction)); OnPropertyChanged(nameof(Actions)); OnPropertyChanged(nameof(TexteFin)); OnPropertyChanged(nameof(SelectionTerminee)); DeclarerIncidentCommand.RaiseCanExecuteChanged(); FactureCommand.RaiseCanExecuteChanged(); _ = ChargerDetailAsync(value); } }
+        set { if (SetProperty(ref _selection, value)) { OnPropertyChanged(nameof(AfficherDetail)); OnPropertyChanged(nameof(StatutAction)); OnPropertyChanged(nameof(Actions)); OnPropertyChanged(nameof(TexteFin)); OnPropertyChanged(nameof(SelectionTerminee)); DeclarerIncidentCommand.RaiseCanExecuteChanged(); FactureCommand.RaiseCanExecuteChanged(); EnvoyerFactureWhatsAppCommand.RaiseCanExecuteChanged(); EnvoyerRappelWhatsAppCommand.RaiseCanExecuteChanged(); EnvoyerAvisPretWhatsAppCommand.RaiseCanExecuteChanged(); _ = ChargerDetailAsync(value); ChargerHistoriqueMessages(); } }
     }
     public bool AfficherDetail => Selection is not null;
     public DetailCommande? Detail { get => _detail; private set => SetProperty(ref _detail, value); }
@@ -127,6 +138,41 @@ public sealed class CommandesViewModel : ViewModelBase
         }
         catch (Exception ex) { Journal.Erreur("Création de la facture impossible", ex); NotificationService.Erreur("Impossible de créer la facture."); }
         finally { FactureEnCours = false; }
+    }
+
+    private void ChargerHistoriqueMessages()
+    {
+        HistoriqueMessages.Clear(); MessageNotification=string.Empty; OnPropertyChanged(nameof(MessageNotification));
+        if(Selection is null || !PeutMessagerie)return;
+        try { foreach(var n in App.NotificationsClients.ObtenirHistorique(Selection.Id)) HistoriqueMessages.Add(n); }
+        catch(Exception ex){Journal.Erreur("Impossible de charger l'historique WhatsApp",ex);MessageNotification=ErreurBaseHelper.Message(ex);OnPropertyChanged(nameof(MessageNotification));}
+    }
+
+    private async Task EnvoyerWhatsAppAsync(bool rappel)
+    {
+        if(Selection is null || !PeutMessagerie || NotificationEnCours)return;
+        NotificationEnCours=true;
+        try
+        {
+            var resultat=rappel ? await App.NotificationsClients.EnvoyerRappelAsync(Selection.Id) : await App.NotificationsClients.EnvoyerFactureAsync(Selection.Id);
+            MessageNotification=resultat.Message; OnPropertyChanged(nameof(MessageNotification)); ChargerHistoriqueMessages();
+        }
+        catch(Exception ex){Journal.Erreur("Envoi WhatsApp depuis Commandes impossible",ex);MessageNotification=ErreurBaseHelper.Message(ex);OnPropertyChanged(nameof(MessageNotification));}
+        finally{NotificationEnCours=false;}
+    }
+
+    private async Task EnvoyerAvisPretWhatsAppAsync()
+    {
+        if(Selection is not {Statut:StatutCommande.Pret} commande||!PeutMessagerie||NotificationEnCours)return;
+        NotificationEnCours=true;
+        try
+        {
+            var resultat=await App.NotificationsClients.EnvoyerAvisPretAsync(commande.Id);
+            MessageNotification=resultat.Message;OnPropertyChanged(nameof(MessageNotification));ChargerHistoriqueMessages();
+            if(resultat.Succes)NotificationService.Info(resultat.Message);else NotificationService.Erreur(resultat.Message);
+        }
+        catch(Exception ex){Journal.Erreur("Envoi de l'avis de disponibilité WhatsApp impossible",ex);MessageNotification=ErreurBaseHelper.Message(ex);OnPropertyChanged(nameof(MessageNotification));}
+        finally{NotificationEnCours=false;}
     }
 
     public async Task RechercherAsync()
@@ -216,6 +262,12 @@ public sealed class CommandesViewModel : ViewModelBase
             var resultat = await App.Commandes.ChangerStatutAsync(commande.Id, statut);
             if (!resultat.Succes) { NotificationService.Erreur(resultat.Message); if (resultat.Message.Contains("modifiée", StringComparison.OrdinalIgnoreCase)) await ActualiserAsync(); return; }
             NotificationService.Succes($"{commande.NumeroTicket} : {statut.Libelle()}");
+            if(statut==StatutCommande.Pret)
+            {
+                var avis=await App.NotificationsClients.EnvoyerAvisPretAsync(commande.Id);
+                MessageNotification=avis.Message;OnPropertyChanged(nameof(MessageNotification));
+                if(!avis.Succes)NotificationService.Info($"La commande est prête, mais le message WhatsApp n'a pas été envoyé : {avis.Message}");
+            }
             await ActualiserAsync();
         }
         catch (Exception ex) { Journal.Erreur("Action de commande impossible", ex); NotificationService.Erreur("Base de données injoignable. Vérifiez la connexion au serveur."); }

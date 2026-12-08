@@ -24,7 +24,8 @@ public static class NavigationService
         [Ecrans.Tarifs]       = () => new TarifsView(),
         [Ecrans.Statistiques] = () => new StatistiquesView(),
         [Ecrans.Utilisateurs] = () => new UtilisateursView(),
-        [Ecrans.Parametres]   = () => new ParametresView()
+        [Ecrans.Parametres]   = () => new ParametresView(),
+        [Ecrans.Rappels]      = () => new RappelsView()
     };
 
     private static ContentControl? _zoneContenu;

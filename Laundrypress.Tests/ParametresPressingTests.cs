@@ -15,7 +15,7 @@ public class ParametresPressingTests
     {
         var p = new ParametresPressing();
 
-        Assert.Equal("Laundrypress", p.NomPressing);
+        Assert.Equal("laundrypress", p.NomPressing);
         Assert.Equal("Yaoundé, Cameroun", p.Adresse);
         Assert.Equal("+237 600 000 000", p.Telephone);
         Assert.Equal("FCFA", p.Devise);
@@ -34,6 +34,31 @@ public class ParametresPressingTests
     {
         var erreurs = new ParametresPressing().Valider();
         Assert.Empty(erreurs);
+    }
+
+    [Fact]
+    public void Valider_ModeleMessageInconnu_ErreurLisible()
+    {
+        var p=new ParametresPressing{ModeleMessageRappel="Bonjour {inconnu}"};
+        var erreurs=p.Valider();
+        Assert.Contains(nameof(ParametresPressing.ModeleMessageRappel),erreurs.Keys);
+        Assert.Contains("inconnu",erreurs[nameof(ParametresPressing.ModeleMessageRappel)]);
+    }
+
+    [Fact]
+    public void Valider_ModeleMessageDepassant500Caracteres_Erreur()
+    {
+        var p=new ParametresPressing{ModeleMessageRecu=new string('x',501)};
+        Assert.Contains(nameof(ParametresPressing.ModeleMessageRecu),p.Valider().Keys);
+    }
+
+    [Theory]
+    [InlineData(0,3,3,nameof(ParametresPressing.RappelApresJours))] [InlineData(61,3,3,nameof(ParametresPressing.RappelApresJours))] [InlineData(2,0,3,nameof(ParametresPressing.RappelIntervalleJours))] [InlineData(2,31,3,nameof(ParametresPressing.RappelIntervalleJours))] [InlineData(2,3,0,nameof(ParametresPressing.RappelMax))] [InlineData(2,3,11,nameof(ParametresPressing.RappelMax))]
+    public void Valider_ReglesRappelHorsBornes_Erreur(int apres,int intervalle,int max,string champ)
+    {
+        var p=new ParametresPressing{RappelApresJours=apres,RappelIntervalleJours=intervalle,RappelMax=max};
+        var erreurs=p.Valider();
+        Assert.Contains(champ,erreurs.Keys);
     }
 
     // ==================== VALIDATION : CHAMPS TEXTUELS ====================

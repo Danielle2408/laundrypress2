@@ -14,6 +14,7 @@ public sealed class DepotBrouillon : INotifyPropertyChanged
     private string _clientNom = string.Empty;
     private string _clientTelephone = string.Empty;
     private int _clientPoints;
+    private bool _clientAccepteWhatsApp;
     private bool _urgent;
     private bool _utiliserPointsFidelite;
     private string _remarque = string.Empty;
@@ -24,6 +25,7 @@ public sealed class DepotBrouillon : INotifyPropertyChanged
     public string ClientNom { get => _clientNom; private set => Definir(ref _clientNom, value); }
     public string ClientTelephone { get => _clientTelephone; private set => Definir(ref _clientTelephone, value); }
     public int ClientPoints { get => _clientPoints; private set => Definir(ref _clientPoints, value); }
+    public bool ClientAccepteWhatsApp { get => _clientAccepteWhatsApp; private set => Definir(ref _clientAccepteWhatsApp, value); }
     public bool Urgent { get => _urgent; set => Definir(ref _urgent, value); }
     public bool UtiliserPointsFidelite { get => _utiliserPointsFidelite; private set => Definir(ref _utiliserPointsFidelite, value); }
     public string Remarque
@@ -44,6 +46,7 @@ public sealed class DepotBrouillon : INotifyPropertyChanged
         ClientNom = client.Nom;
         ClientTelephone = client.Telephone;
         ClientPoints = client.PointsFidelite;
+        ClientAccepteWhatsApp = client.AccepteWhatsApp;
         UtiliserPointsFidelite = false;
         NotifierEtat();
     }
@@ -68,7 +71,7 @@ public sealed class DepotBrouillon : INotifyPropertyChanged
 
     public void Reinitialiser()
     {
-        ClientId = null; ClientNom = string.Empty; ClientTelephone = string.Empty; ClientPoints = 0;
+        ClientId = null; ClientNom = string.Empty; ClientTelephone = string.Empty; ClientPoints = 0; ClientAccepteWhatsApp = false;
         Lignes.Clear(); Urgent = false; UtiliserPointsFidelite = false; Remarque = string.Empty;
         NotifierEtat();
     }
@@ -106,7 +109,7 @@ public sealed class DepotBrouillon : INotifyPropertyChanged
         {
             TypeVetementId = l.TypeVetementId, ServiceId = l.ServiceId, Quantite = l.Quantite,
             Couleur = l.Couleur, Remarque = l.Remarque, Photo = l.Photo is null ? null : (byte[])l.Photo.Clone(),
-            PrixUnitaire = l.PrixUnitaire
+            PrixUnitaire = l.PrixUnitaire, LibellePersonnalise = l.LibellePersonnalise
         }).ToList()
     };
 

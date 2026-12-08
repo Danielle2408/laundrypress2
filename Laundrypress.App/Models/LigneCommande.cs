@@ -14,6 +14,7 @@ public class LigneCommande
     public decimal PrixUnitaire { get; set; }
     public string? Couleur { get; set; }
     public string? Remarque { get; set; }
+    public string? LibellePersonnalise { get; set; }
     public byte[]? Photo { get; set; }
 
     /// <summary>

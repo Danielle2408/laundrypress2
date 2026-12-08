@@ -8,9 +8,9 @@ namespace Laundrypress.Tests;
 public class EcransTests
 {
     [Fact]
-    public void Tous_ContientOnzeEcrans()
+    public void Tous_ContientDouzeEcrans()
     {
-        Assert.Equal(11, Ecrans.Tous.Count);
+        Assert.Equal(12, Ecrans.Tous.Count);
     }
 
     [Fact]

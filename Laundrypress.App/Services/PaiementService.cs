@@ -27,6 +27,16 @@ public sealed class PaiementService
         _horloge = horloge ?? (() => DateTime.Now);
     }
 
+    /// <summary>Vérifie qu'un montant est un entier strictement positif qui ne dépasse pas le reste à payer.</summary>
+    public ResultatOperation ValiderMontant(decimal montant, decimal resteAPayer)
+    {
+        if (montant <= 0) return new(false, "Le montant doit être supérieur à zéro");
+        if (decimal.Truncate(montant) != montant) return new(false, "Saisissez un montant entier");
+        if (montant > resteAPayer)
+            return new(false, $"Le montant dépasse le reste à payer ({MonnaieHelper.Formater(resteAPayer, _parametres.Courants.Devise)})");
+        return new(true, string.Empty);
+    }
+
     public async Task<ResultatPaiement> EnregistrerAsync(int commandeId, decimal montant, ModePaiement mode)
     {
         try
@@ -40,9 +50,8 @@ public sealed class PaiementService
             if (commande.Statut == StatutCommande.Annule) return new(false, "Commande annulée : paiement impossible");
             var reste = commande.ResteAPayer;
             if (commande.Statut == StatutCommande.Retire || reste <= 0) return new(false, "Cette commande est déjà soldée");
-            if (montant <= 0) return new(false, "Le montant doit être supérieur à zéro");
-            if (decimal.Truncate(montant) != montant) return new(false, "Saisissez un montant entier");
-            if (montant > reste) return new(false, $"Le montant dépasse le reste à payer ({MonnaieHelper.Formater(reste, _parametres.Courants.Devise)})");
+            var validation = ValiderMontant(montant, reste);
+            if (!validation.Succes) return new(false, validation.Message);
             var enregistre = await Task.Run(() => _paiements.Enregistrer(new Paiement
             {
                 CommandeId = commandeId, Montant = montant, Mode = mode,
@@ -61,7 +70,11 @@ public sealed class PaiementService
 
     public async Task<ResultatOperation<List<PaiementDetail>>> ObtenirPaiementsAsync(int commandeId)
     {
-        try { return new(true, string.Empty, await Task.Run(() => _paiements.ObtenirParCommande(commandeId))); }
+        try
+        {
+            if (!_autorisation()) return new(false, "Accès refusé", []);
+            return new(true, string.Empty, await Task.Run(() => _paiements.ObtenirParCommande(commandeId)));
+        }
         catch (Exception ex) { Journal.Erreur($"Impossible de charger les paiements de la commande #{commandeId}", ex); return new(false, MessageBase, []); }
     }
 
@@ -69,6 +82,7 @@ public sealed class PaiementService
     {
         try
         {
+            if (!_autorisation()) return new(false, "Accès refusé", null);
             var paiement = await Task.Run(() => _paiements.ObtenirParId(paiementId));
             return paiement is null ? new(false, "Paiement introuvable", null) : new(true, string.Empty, paiement);
         }
@@ -77,13 +91,21 @@ public sealed class PaiementService
 
     public async Task<ResultatOperation<List<PaiementDetail>>> ObtenirParJourAsync(DateTime jour)
     {
-        try { return new(true, string.Empty, await Task.Run(() => _paiements.ObtenirParJour(jour))); }
+        try
+        {
+            if (!_autorisation()) return new(false, "Accès refusé", []);
+            return new(true, string.Empty, await Task.Run(() => _paiements.ObtenirParJour(jour)));
+        }
         catch (Exception ex) { Journal.Erreur($"Impossible de charger les paiements du {jour:yyyy-MM-dd}", ex); return new(false, MessageBase, []); }
     }
 
     public async Task<ResultatOperation<List<CommandeListeItem>>> ObtenirCommandesImpayeesAsync()
     {
-        try { return new(true, string.Empty, await Task.Run(_paiements.ObtenirCommandesImpayees)); }
+        try
+        {
+            if (!_autorisation()) return new(false, "Accès refusé", []);
+            return new(true, string.Empty, await Task.Run(_paiements.ObtenirCommandesImpayees));
+        }
         catch (Exception ex) { Journal.Erreur("Impossible de charger les commandes impayées", ex); return new(false, MessageBase, []); }
     }
 }

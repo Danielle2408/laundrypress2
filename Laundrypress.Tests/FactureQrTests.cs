@@ -93,6 +93,20 @@ public sealed class FactureQrTests
         Assert.StartsWith("Facture_PR-", pdf.NomFichier);
     }
 
+    [Fact]
+    public void UneFactureUniqueContientToutesLesLignesEtLesLibellesPersonnalises()
+    {
+        var detail=new DetailCommande
+        {
+            Commande=new CommandeListeItem{NumeroTicket="PR-TEST",DateDepot=DateTime.Today,DatePrevue=DateTime.Today.AddDays(2),Statut=StatutCommande.Recu,MontantTotal=1500},
+            Lignes=[new LigneCommandeDetail{Quantite=1,TypeVetementNom="Chemise",ServiceNom="Lavage",PrixUnitaire=500},new LigneCommandeDetail{Quantite=1,TypeVetementNom="Robe de soirée",ServiceNom="Repassage",PrixUnitaire=1000}]
+        };
+        var modele=FactureService.ConstruireModele(detail,[],new ParametresPressing(),"secret-test",DateTime.Today);
+        Assert.Equal(2,modele.Lignes.Count);
+        Assert.Contains(modele.Lignes,l=>l.Designation.Contains("Chemise"));
+        Assert.Contains(modele.Lignes,l=>l.Designation.Contains("Robe de soirée"));
+    }
+
     [Theory]
     [InlineData(StatutCommande.Recu, 0, "À payer")]
     [InlineData(StatutCommande.EnTraitement, 250, "Acompte versé")]
@@ -153,6 +167,14 @@ public sealed class FactureQrTests
         Assert.Equal("LAUNDRYPRESS|FACTURE|PR-20261201-0001|1000|ABCDEF12", decodeur.Decoder(image));
         Assert.Null(decodeur.Decoder([1, 2, 3, 4]));
     }
+
+    [Theory]
+    [InlineData("PR-20261201-0001", "Facture_PR-20261201-0001.pdf")]
+    [InlineData("   ", "Facture_Commande.pdf")]
+    [InlineData(null, "Facture_Commande.pdf")]
+    [InlineData("PR/2026:01", "Facture_PR_2026_01.pdf")]
+    public void ConstruireNomFichier_NettoieEtFournitUnNomParDefaut(string? numero, string attendu) =>
+        Assert.Equal(attendu, FactureService.ConstruireNomFichier(numero));
 
     private sealed class FauxParametres : IParametreRepository
     {

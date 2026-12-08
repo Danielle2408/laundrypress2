@@ -232,6 +232,22 @@ public partial class ClientService
         }
     }
 
+    public async Task<ResultatOperation> DefinirConsentementAsync(int clientId, bool accepte)
+    {
+        if (!_aAutorisation()) return new(false, MessageAccesRefuse);
+        if (clientId <= 0) return new(false, "Client invalide.");
+        try
+        {
+            await Task.Run(() => _depot.DefinirConsentementWhatsApp(clientId, accepte)).ConfigureAwait(false);
+            return new(true, accepte ? "Consentement WhatsApp enregistré." : "Consentement WhatsApp retiré.");
+        }
+        catch (Exception ex)
+        {
+            Journal.Erreur("Impossible de modifier le consentement WhatsApp", ex);
+            return new(false, ErreurBaseHelper.Message(ex));
+        }
+    }
+
     // ==================== VALIDATION & HELPERS ====================
 
     private static (Client? Nettoye, Dictionary<string, string> Erreurs) ValiderEtNormaliser(Client source)
@@ -273,6 +289,7 @@ public partial class ClientService
             Adresse = adressePropre,
             PointsFidelite = source.PointsFidelite,
             CreeLe = source.CreeLe == default ? DateTime.Now : source.CreeLe
+            , AccepteWhatsApp = source.AccepteWhatsApp
         };
 
         return (nettoye, erreurs);

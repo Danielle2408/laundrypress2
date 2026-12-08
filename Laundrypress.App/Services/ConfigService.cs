@@ -1,5 +1,6 @@
 using System.IO;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Laundrypress.App.Helpers;
 using Laundrypress.App.Models;
 
@@ -92,8 +93,63 @@ public class ConfigService
         {
             // JSON invalide ou erreur de lecture : on continue avec les valeurs par défaut
             // pour ne pas empêcher le démarrage de l'application
-            Journal.Erreur("Impossible de lire le fichier de configuration", ex);
+            Journal.Erreur($"Impossible de lire le fichier de configuration ({ex.GetType().Name}).");
             return new ParametresConnexion();
+        }
+    }
+
+    public ConfigurationWhatsApp ObtenirWhatsApp()
+    {
+        try
+        {
+            var chemin = ResoudreChemin();
+            if (!File.Exists(chemin)) return new();
+            var json = JsonNode.Parse(File.ReadAllText(chemin)) as JsonObject;
+            var section = LireObjet(json, "WhatsApp");
+            if (section is null) return new();
+            var modeTexte = LireChaine(section, "Mode", "Lien");
+            var mode = Enum.TryParse<ModeWhatsApp>(modeTexte, true, out var valeur) ? valeur : ModeWhatsApp.Lien;
+            return new ConfigurationWhatsApp
+            {
+                Mode = mode,
+                IdNumero = LireChaine(section, "IdNumero", string.Empty),
+                Jeton = LireChaine(section, "Jeton", string.Empty),
+                VersionApi = LireChaine(section, "VersionApi", "v27.0"),
+                ModeleRecu = LireChaine(section, "ModeleRecu", "facture_laundrypress"),
+                ModeleRappel = LireChaine(section, "ModeleRappel", "rappel_laundrypress"),
+                ModelePret = LireChaine(section, "ModelePret", "commande_pret_laundrypress"),
+                Langue = LireChaine(section, "Langue", "fr")
+            };
+        }
+        catch (Exception ex)
+        {
+            // Ne jamais joindre l'exception de parsing : une ligne mal formée pourrait contenir le jeton local.
+            Journal.Erreur($"Impossible de lire les réglages WhatsApp locaux ({ex.GetType().Name}).");
+            return new();
+        }
+    }
+
+    public ResultatOperation EnregistrerWhatsApp(ConfigurationWhatsApp configuration)
+    {
+        ArgumentNullException.ThrowIfNull(configuration);
+        try
+        {
+            var json = LireObjetRacinePourModification();
+            json["WhatsApp"] = new JsonObject
+            {
+                ["Mode"] = configuration.Mode.ToString(), ["IdNumero"] = configuration.IdNumero,
+                ["Jeton"] = configuration.Jeton, ["VersionApi"] = configuration.VersionApi,
+                ["ModeleRecu"] = configuration.ModeleRecu, ["ModeleRappel"] = configuration.ModeleRappel,
+                ["ModelePret"] = configuration.ModelePret,
+                ["Langue"] = configuration.Langue
+            };
+            EcrireObjet(json);
+            return new(true, "Réglages WhatsApp enregistrés sur ce poste.");
+        }
+        catch (Exception ex)
+        {
+            Journal.Erreur($"Impossible d'enregistrer les réglages WhatsApp locaux ({ex.GetType().Name}).");
+            return new(false, "Impossible d'enregistrer les réglages WhatsApp sur ce poste.");
         }
     }
 
@@ -117,26 +173,43 @@ public class ConfigService
         if (string.IsNullOrWhiteSpace(parametres.Utilisateur))
             throw new ArgumentException("Le nom d'utilisateur ne peut pas être vide.", nameof(parametres));
 
+        var racine = LireObjetRacinePourModification();
+        var section = LireObjet(racine, "BaseDeDonnees") ?? LireObjet(racine, "Database");
+        var cible = section ?? racine;
+        cible["Hote"] = parametres.Hote; cible["Port"] = parametres.Port;
+        cible["Base"] = parametres.Base; cible["Utilisateur"] = parametres.Utilisateur;
+        cible["MotDePasse"] = parametres.MotDePasse;
+        EcrireObjet(racine);
+    }
+
+    private JsonObject LireObjetRacinePourModification()
+    {
         var chemin = ResoudreChemin();
+        if (!File.Exists(chemin)) return new JsonObject();
+        try { return JsonNode.Parse(File.ReadAllText(chemin)) as JsonObject ?? throw new InvalidDataException(); }
+        catch { throw new InvalidOperationException("Le fichier de configuration local est invalide. Les réglages existants ont été conservés."); }
+    }
 
-        var objet = new
-        {
-            Hote = parametres.Hote,
-            Port = parametres.Port,
-            Base = parametres.Base,
-            Utilisateur = parametres.Utilisateur,
-            MotDePasse = parametres.MotDePasse
-        };
-
-        var options = new JsonSerializerOptions { WriteIndented = true };
-        var json = JsonSerializer.Serialize(objet, options);
-
-        // Crée le dossier parent si nécessaire (cas d'un premier lancement)
+    private void EcrireObjet(JsonObject objet)
+    {
+        var chemin = ResoudreChemin();
         var dossier = Path.GetDirectoryName(chemin);
-        if (!string.IsNullOrEmpty(dossier))
-            Directory.CreateDirectory(dossier);
+        if (!string.IsNullOrEmpty(dossier)) Directory.CreateDirectory(dossier);
+        File.WriteAllText(chemin, objet.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
+    }
 
-        File.WriteAllText(chemin, json);
+    private static JsonObject? LireObjet(JsonObject? parent, string nom)
+    {
+        foreach (var paire in parent ?? [])
+            if (string.Equals(paire.Key, nom, StringComparison.OrdinalIgnoreCase)) return paire.Value as JsonObject;
+        return null;
+    }
+
+    private static string LireChaine(JsonObject parent, string nom, string defaut)
+    {
+        foreach (var paire in parent)
+            if (string.Equals(paire.Key, nom, StringComparison.OrdinalIgnoreCase) && paire.Value is JsonValue valeur && valeur.TryGetValue<string>(out var texte)) return texte ?? defaut;
+        return defaut;
     }
 
     private static bool EssayerObtenirPropriete(JsonElement element, string nom, out JsonElement resultat)

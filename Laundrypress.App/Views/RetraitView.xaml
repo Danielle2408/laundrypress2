@@ -70,7 +70,7 @@
                 <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel>
                     <TextBlock Style="{StaticResource StyleEnteteSection}" Text="Paiement"/>
                     <StackPanel Visibility="{Binding AfficherPaiement, Converter={StaticResource BoolVersVisibilite}}">
-                    <controls:ChampTexte Libelle="Montant" Placeholder="Montant entier en FCFA" Texte="{Binding Montant, UpdateSourceTrigger=PropertyChanged}" MessageErreur="{Binding ErreurMontant}" LongueurMaximale="20"/>
+                    <controls:ChampTexte Libelle="Montant" Placeholder="{Binding PlaceholderMontant, Mode=OneWay}" Texte="{Binding Montant, UpdateSourceTrigger=PropertyChanged}" MessageErreur="{Binding ErreurMontant}" LongueurMaximale="20"/>
                     <WrapPanel Margin="0,8,0,12"><Button Style="{StaticResource BoutonSecondaire}" Content="{Binding LibelleSoldeRapide}" Command="{Binding MontantRapideCommand}" CommandParameter="{Binding SoldeRapide}" Margin="0,0,8,0"/><Button Style="{StaticResource BoutonSecondaire}" Content="{Binding LibelleMoitieRapide}" Command="{Binding MontantRapideCommand}" CommandParameter="{Binding MoitieRapide}" Visibility="{Binding MoitieRapide, Converter={StaticResource NullVersVisibilite}}"/></WrapPanel>
                     <TextBlock Style="{StaticResource StyleLegende}" Text="Mode de paiement" Margin="0,0,0,8"/>
                     <UniformGrid Columns="3" Margin="0,0,0,14">

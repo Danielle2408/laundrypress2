@@ -47,9 +47,12 @@ public sealed class DashboardViewModel:ViewModelBase,IDisposable
     private int _prets,_impayesNombre;
     private decimal? _impayesMontant;
     private int? _incidentsOuverts;
+    private int _rappelsAEnvoyer;
     public ObservableCollection<CarteDashboardItem> Cartes{get;}=[];
     public ObservableCollection<CommandePrioritaireItem> CommandesPrioritaires{get;}=[];
     public RelayCommand NouveauDepotCommand{get;}public RelayCommand OuvrirRetraitCommand{get;}public RelayCommand OuvrirPretsCommand{get;}public RelayCommand OuvrirIncidentsCommand{get;}public RelayCommand RetenterCommand{get;}
+    public RelayCommand OuvrirRappelsCommand { get; }
+    public RelayCommand OuvrirCaisseCommand { get; }
     public DashboardViewModel():this(()=>DateTime.Now,new DispatcherTimer(DispatcherPriority.Background)){}
     public DashboardViewModel(Func<DateTime> horloge,DispatcherTimer minuteur)
     {
@@ -58,11 +61,14 @@ public sealed class DashboardViewModel:ViewModelBase,IDisposable
         OuvrirRetraitCommand=new RelayCommand(()=>NavigationService.Naviguer(Ecrans.Retrait),()=>PeutRetrait);
         OuvrirPretsCommand=new RelayCommand(()=>NavigationService.Naviguer(Ecrans.Commandes,new ParametreCommandesFiltre(false,StatutCommande.Pret)));
         OuvrirIncidentsCommand=new RelayCommand(()=>NavigationService.Naviguer(Ecrans.Incidents),()=>PeutVoirIncidents);
+        OuvrirRappelsCommand=new RelayCommand(()=>NavigationService.Naviguer(Ecrans.Rappels),()=>PeutVoirRappels);
+        OuvrirCaisseCommand=new RelayCommand(()=>NavigationService.Naviguer(Ecrans.Caisse),()=>PeutVoirRecette);
         RetenterCommand=new RelayCommand(async()=>await ActualiserAsync());
         ActualiserIdentite();ConstruireCartes();
     }
     public bool PeutNouveauDepot=>App.Auth.PeutAcceder(Ecrans.Depot);public bool PeutRetrait=>App.Auth.PeutAcceder(Ecrans.Retrait);
     public bool PeutVoirIncidents=>App.Auth.PeutAcceder(Ecrans.Incidents);public bool PeutVoirRecette=>App.Auth.PeutVoirRecette();
+    public bool PeutVoirRappels=>App.Auth.PeutAcceder(Ecrans.Rappels);
     public string Salutation{get=>_salutation;private set=>SetProperty(ref _salutation,value);}
     public string DateDuJour{get=>_dateDuJour;private set=>SetProperty(ref _dateDuJour,value);}
     public string NomUtilisateur{get=>_nomUtilisateur;private set=>SetProperty(ref _nomUtilisateur,value);}
@@ -70,12 +76,19 @@ public sealed class DashboardViewModel:ViewModelBase,IDisposable
     public int ImpayesNombre{get=>_impayesNombre;private set=>SetProperty(ref _impayesNombre,value);}
     public decimal? ImpayesMontant{get=>_impayesMontant;private set=>SetProperty(ref _impayesMontant,value);}
     public int? IncidentsOuverts{get=>_incidentsOuverts;private set=>SetProperty(ref _incidentsOuverts,value);}
+    public int RappelsAEnvoyer { get=>_rappelsAEnvoyer; private set=>SetProperty(ref _rappelsAEnvoyer,value); }
     public bool EstOccupe{get=>_estOccupe;private set=>SetProperty(ref _estOccupe,value);}
     public bool Echec{get=>_echec;private set=>SetProperty(ref _echec,value);}
     public string MessageErreur=>"Les données du tableau de bord ne sont pas disponibles. Vérifiez la connexion à la base.";
     public bool AucuneCommandeEnCours=>CommandesPrioritaires.Count==0;
+    public string Devise => App.Parametres.Courants.Devise;
     public int NombreCartes=>Math.Max(1,Cartes.Count);
-    public string ImpayesResume=>ImpayesMontant is { } montant?$"Impayés : {ImpayesNombre} commandes · {MonnaieHelper.Formater(montant)}":$"Impayés : {ImpayesNombre} commandes";
+    public string ImpayesResume=>FormaterImpayesResume(ImpayesNombre,ImpayesMontant,Devise);
+    public static string FormaterImpayesResume(int nombre,decimal? montant,string devise)
+    {
+        var libelle=nombre==1?"commande":"commandes";
+        return montant is { } valeur?$"Impayés : {nombre} {libelle} · {MonnaieHelper.Formater(valeur,devise)}":$"Impayés : {nombre} {libelle}";
+    }
     public void Activer(){_minuteur.Start();ActualiserIdentite();_=ActualiserAsync();}
     public void Desactiver()=>_minuteur.Stop();
     public void Dispose(){Desactiver();_minuteur.Tick-=Minuteur_Tick;}
@@ -95,6 +108,7 @@ public sealed class DashboardViewModel:ViewModelBase,IDisposable
             if(!stats.Succes||!commandes.Succes||!incidents.Succes){Echec=true;return;}
             Echec=false;var s=stats.Valeur!;MettreAJourCartes(s);Prets=s.PretsNonRetires;ImpayesNombre=s.ImpayesNombre;ImpayesMontant=s.ImpayesMontant;
             IncidentsOuverts=PeutVoirIncidents?incidents.Valeur.Ouverts:null;
+            if(PeutVoirRappels) RappelsAEnvoyer=await Task.Run(()=>App.NotificationsClients.ObtenirRappelsAEnvoyer().Count(x=>RegleRappel.Evaluer(StatutCommande.Pret,x.DatePret,_horloge(),x.NombreRappels,x.DernierRappel,App.Parametres.Courants,x.AccepteWhatsApp,TelephoneHelper.Normaliser(x.Telephone).Valide).Eligible));
             var liste=commandes.Valeur??[];
             var maintenant=_horloge();
             if(!CommandesPrioritaires.Select(x=>x.Commande.Id).SequenceEqual(liste.Select(x=>x.Id)))
@@ -102,8 +116,8 @@ public sealed class DashboardViewModel:ViewModelBase,IDisposable
             else for(var i=0;i<liste.Count;i++)CommandesPrioritaires[i].Actualiser(liste[i],maintenant);
             OnPropertyChanged(nameof(AucuneCommandeEnCours));
             ActualiserIdentite();
-            OnPropertyChanged(nameof(PeutNouveauDepot));OnPropertyChanged(nameof(PeutRetrait));OnPropertyChanged(nameof(PeutVoirIncidents));OnPropertyChanged(nameof(PeutVoirRecette));
-            OnPropertyChanged(nameof(ImpayesResume));
+            OnPropertyChanged(nameof(PeutNouveauDepot));OnPropertyChanged(nameof(PeutRetrait));OnPropertyChanged(nameof(PeutVoirIncidents));OnPropertyChanged(nameof(PeutVoirRecette));OnPropertyChanged(nameof(PeutVoirRappels));
+            OnPropertyChanged(nameof(Devise));OnPropertyChanged(nameof(ImpayesResume));OuvrirCaisseCommand.RaiseCanExecuteChanged();
         }
         catch(Exception ex){Journal.Erreur("Actualisation du tableau de bord impossible",ex);Echec=true;}
         finally{if(_premierChargement){_premierChargement=false;EstOccupe=false;}_actualisationEnCours=false;}

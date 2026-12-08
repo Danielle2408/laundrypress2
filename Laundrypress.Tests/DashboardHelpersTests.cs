@@ -30,6 +30,14 @@ public class DashboardHelpersTests
         var aujourdhui=new DateTime(2026,11,29);Assert.Equal("aujourd'hui",AgeCommande.Libelle(aujourdhui,aujourdhui));Assert.Equal("hier",AgeCommande.Libelle(aujourdhui.AddDays(-1),aujourdhui));Assert.Equal("il y a 12 jours",AgeCommande.Libelle(aujourdhui.AddDays(-12),aujourdhui));Assert.Equal("aujourd'hui",AgeCommande.Libelle(aujourdhui.AddDays(2),aujourdhui));
         Assert.Equal(new EtatFiltreCommandes(true,null),FiltreCommandes.VersEtat(new(true,null)));Assert.Equal(new EtatFiltreCommandes(false,StatutCommande.Pret),FiltreCommandes.VersEtat(new(false,StatutCommande.Pret)));Assert.Equal(new EtatFiltreCommandes(false,null),FiltreCommandes.VersEtat(null));
     }
-    [Theory][InlineData(0,"0")][InlineData(1234,"1 234")][InlineData(-1234,"-1 234")]
+    [Theory][InlineData(0,"0")][InlineData(1234,"1\u00A0234")][InlineData(-1234,"-1\u00A0234")]
     public void FormatEntierFormateAvecUnEspaceInsecable(decimal valeur,string attendu)=>Assert.Equal(attendu,FormatEntier.Formater(valeur));
+
+    [Fact]
+    public void DashboardImpayesResume_GereSingulierPlurielEtMasquage()
+    {
+        Assert.Equal("Impayés : 1 commande · 1\u00A0500\u00A0EUR",Laundrypress.App.ViewModels.DashboardViewModel.FormaterImpayesResume(1,1500m,"EUR"));
+        Assert.Equal("Impayés : 3 commandes · 4\u00A0000\u00A0FCFA",Laundrypress.App.ViewModels.DashboardViewModel.FormaterImpayesResume(3,4000m,"FCFA"));
+        Assert.Equal("Impayés : 1 commande",Laundrypress.App.ViewModels.DashboardViewModel.FormaterImpayesResume(1,null,"FCFA"));
+    }
 }

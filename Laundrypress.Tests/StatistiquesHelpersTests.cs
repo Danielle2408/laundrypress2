@@ -48,4 +48,37 @@ public class StatistiquesHelpersTests
     {
         Assert.Equal(new[]{34,33,33},Pourcentages.Repartir([1,1,1]));Assert.Equal(new[]{0,0,0},Pourcentages.Repartir([0,0,0]));Assert.Equal(100,Pourcentages.Repartir([5,3]).Sum());
     }
+
+    [Fact]
+    public async Task StatistiquesViewModel_ConserveLaPeriodeLorsDeActualisationEtCalculeLeTaux()
+    {
+        Assert.Equal("—",Laundrypress.App.ViewModels.StatistiquesViewModel.FormaterTauxEncaissement(0m,0m));
+        Assert.Equal("75 %",Laundrypress.App.ViewModels.StatistiquesViewModel.FormaterTauxEncaissement(3000m,4000m));
+        Assert.Equal("Impayés actuels : 1 commande · 500\u00A0FCFA",Laundrypress.App.ViewModels.StatistiquesViewModel.FormaterImpayesResume(1,500m,"FCFA"));
+
+        var depot=new FauxStatsDepot();
+        var service=new Laundrypress.App.Services.StatsService(depot,()=>true,new FauxContexte(),()=>true);
+        var vm=new Laundrypress.App.ViewModels.StatistiquesViewModel(service,()=>true,()=>new DateTime(2026,11,29));
+        await vm.ChargerAsync(PresetPeriode.TrenteJours);
+        await vm.ActualiserAsync();
+        Assert.Equal(new DateTime(2026,10,31),depot.DernierePeriode!.Debut);
+        Assert.Equal(new DateTime(2026,11,30),depot.DernierePeriode.FinExclue);
+        Assert.Equal("50 %",Laundrypress.App.ViewModels.StatistiquesViewModel.FormaterTauxEncaissement(vm.Resume!.Encaisse,vm.Resume.Facture));
+    }
+
+    private sealed class FauxContexte : Laundrypress.App.Services.IContexteUtilisateur
+    {
+        public Utilisateur? UtilisateurCourant { get; } = new() { Id = 1, Role = RoleUtilisateur.Admin };
+    }
+
+    private sealed class FauxStatsDepot : Laundrypress.App.Data.IStatsRepository
+    {
+        public PeriodeStats? DernierePeriode { get; private set; }
+        public Laundrypress.App.Models.Stats.ResumeDuJourStats ObtenirResumeDuJour(DateTime jour,bool inclureMontants)=>new(jour,0,0,0,0,0,0,0);
+        public IReadOnlyList<Laundrypress.App.Models.Stats.RecetteJour> ObtenirRecettesParJour(PeriodeStats p){DernierePeriode=p;return [];}
+        public Laundrypress.App.Models.Stats.ResumePeriode ObtenirResumePeriode(PeriodeStats p){DernierePeriode=p;return new(500m,1000m,2,500m,100m,1);}
+        public IReadOnlyList<Laundrypress.App.Models.Stats.TopService> ObtenirTopServices(PeriodeStats p,int limite=5)=>[];
+        public IReadOnlyList<Laundrypress.App.Models.Stats.TopClient> ObtenirTopClients(PeriodeStats p,int limite=5)=>[];
+        public IReadOnlyList<Laundrypress.App.Models.Stats.RepartitionStatut> ObtenirRepartitionStatuts(PeriodeStats p)=>[];
+    }
 }

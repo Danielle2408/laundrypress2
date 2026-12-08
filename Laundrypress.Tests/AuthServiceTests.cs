@@ -225,7 +225,7 @@ public class AuthServiceTests : IDisposable
     }
 
     [Theory]
-    // Admin : accès à tous les 11 écrans
+    // Admin : accès à tous les 12 écrans
     [InlineData(RoleUtilisateur.Admin, Ecrans.Dashboard, true)]
     [InlineData(RoleUtilisateur.Admin, Ecrans.Depot, true)]
     [InlineData(RoleUtilisateur.Admin, Ecrans.Commandes, true)]
@@ -237,6 +237,7 @@ public class AuthServiceTests : IDisposable
     [InlineData(RoleUtilisateur.Admin, Ecrans.Statistiques, true)]
     [InlineData(RoleUtilisateur.Admin, Ecrans.Utilisateurs, true)]
     [InlineData(RoleUtilisateur.Admin, Ecrans.Parametres, true)]
+    [InlineData(RoleUtilisateur.Admin, Ecrans.Rappels, true)]
     // Caissier : Dashboard, Commandes, Incidents, Depot, Retrait, Caisse, Clients
     [InlineData(RoleUtilisateur.Caissier, Ecrans.Dashboard, true)]
     [InlineData(RoleUtilisateur.Caissier, Ecrans.Depot, true)]
@@ -245,6 +246,7 @@ public class AuthServiceTests : IDisposable
     [InlineData(RoleUtilisateur.Caissier, Ecrans.Caisse, true)]
     [InlineData(RoleUtilisateur.Caissier, Ecrans.Incidents, true)]
     [InlineData(RoleUtilisateur.Caissier, Ecrans.Clients, true)]
+    [InlineData(RoleUtilisateur.Caissier, Ecrans.Rappels, true)]
     [InlineData(RoleUtilisateur.Caissier, Ecrans.Tarifs, false)]
     [InlineData(RoleUtilisateur.Caissier, Ecrans.Statistiques, false)]
     [InlineData(RoleUtilisateur.Caissier, Ecrans.Utilisateurs, false)]
@@ -261,6 +263,7 @@ public class AuthServiceTests : IDisposable
     [InlineData(RoleUtilisateur.Operateur, Ecrans.Statistiques, false)]
     [InlineData(RoleUtilisateur.Operateur, Ecrans.Utilisateurs, false)]
     [InlineData(RoleUtilisateur.Operateur, Ecrans.Parametres, false)]
+    [InlineData(RoleUtilisateur.Operateur, Ecrans.Rappels, false)]
     public void PeutAcceder_MatriceCompleteSection2(RoleUtilisateur role, string ecran, bool attendu)
     {
         Assert.Equal(attendu, AuthService.PeutAcceder(role, ecran));

@@ -31,7 +31,7 @@ public sealed class ChargementVuesBindingTests
                 var ecrans = new List<FrameworkElement>
                 {
                     new DashboardView(), new DepotView(), new CommandesView(), new RetraitView(), new CaisseView(),
-                    new IncidentsView(), new ClientsView(), new TarifsView(), new StatistiquesView(), new UtilisateursView(),
+                    new IncidentsView(), new ClientsView(), new TarifsView(), new StatistiquesView(), new UtilisateursView(), new RappelsView(),
                     new ParametresView(), new LoginWindow(), new ConnexionBaseWindow(),
                     new ChangerMotDePasseWindow(new Utilisateur { Id = 1, Nom = "Audit", Login = "audit", Role = RoleUtilisateur.Admin, Actif = true }),
                     new MotDePasseTemporaireWindow("audit-temporaire"),

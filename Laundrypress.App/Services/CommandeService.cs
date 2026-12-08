@@ -483,6 +483,7 @@ public class CommandeService
                 ServiceId = ligne.ServiceId,
                 Quantite = ligne.Quantite,
                 PrixUnitaire = prixOfficiel.Value,
+                LibellePersonnalise = NettoyerTexte(ligne.LibellePersonnalise),
                 Couleur = NettoyerTexte(ligne.Couleur),
                 Remarque = NettoyerTexte(ligne.Remarque),
                 Photo = ligne.Photo

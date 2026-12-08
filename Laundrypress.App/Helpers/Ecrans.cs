@@ -6,7 +6,7 @@ namespace Laundrypress.App.Helpers;
 public record DefinitionEcran(string Nom, string Libelle, string CleIcone);
 
 /// <summary>
-/// Constantes et liste ordonnée des 11 écrans de l'application.
+/// Constantes et liste ordonnée des écrans de l'application.
 /// Évite les chaînes magiques dispersées dans le code de navigation.
 /// </summary>
 public static class Ecrans
@@ -22,6 +22,7 @@ public static class Ecrans
     public const string Statistiques = "Statistiques";
     public const string Utilisateurs = "Utilisateurs";
     public const string Parametres = "Parametres";
+    public const string Rappels = "Rappels";
 
     /// <summary>
     /// Liste ordonnée des écrans affichés dans le menu latéral.
@@ -38,7 +39,8 @@ public static class Ecrans
         new DefinitionEcran(Tarifs,       "Tarifs",          "IconeTarifs"),
         new DefinitionEcran(Statistiques, "Statistiques",    "IconeStatistiques"),
         new DefinitionEcran(Utilisateurs, "Utilisateurs",    "IconeUtilisateurs"),
-        new DefinitionEcran(Parametres,   "Paramètres",      "IconeParametres")
+        new DefinitionEcran(Parametres,   "Paramètres",      "IconeParametres"),
+        new DefinitionEcran(Rappels,      "Rappels",         "IconeRappels")
     ];
 
     /// <summary>

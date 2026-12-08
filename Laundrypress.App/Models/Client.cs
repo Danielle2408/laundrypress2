@@ -11,5 +11,6 @@ public class Client
     public string? Email { get; set; }
     public string? Adresse { get; set; }
     public int PointsFidelite { get; set; }
+    public bool AccepteWhatsApp { get; set; }
     public DateTime CreeLe { get; set; }
 }

@@ -99,7 +99,13 @@ public sealed class FactureService
             try { logo = FiligraneHelper.ObtenirLogoPetit(); if (inclureFiligrane) filigrane = FiligraneHelper.ObtenirPng(); }
             catch (Exception ex) { Journal.Erreur("Le filigrane de facture n'a pas pu être généré", ex); }
             var pdf = new FacturePdf(modele, qr, logo, filigrane).GeneratePdf();
-            return new(pdf, $"Facture_{NettoyerNom(modele.NumeroFacture)}.pdf");
+            return new(pdf, ConstruireNomFichier(modele.NumeroFacture));
+    }
+
+    public static string ConstruireNomFichier(string? numeroFacture)
+    {
+        var propre = string.IsNullOrWhiteSpace(numeroFacture) ? "Commande" : NettoyerNom(numeroFacture.Trim());
+        return $"Facture_{propre}.pdf";
     }
 
     public async Task<ResultatOperation<string?>> SauvegarderAsync(int commandeId, string? chemin = null)

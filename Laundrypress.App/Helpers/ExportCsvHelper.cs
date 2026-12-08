@@ -8,6 +8,7 @@ namespace Laundrypress.App.Helpers;
 public static class ExportCsvHelper
 {
     private const string Entetes = "Date;Heure;Ticket;Client;Mode;Montant;Caissier";
+    private const string EntetesImpayes = "Ticket;Client;Téléphone;Statut;Date prévue;Total;Déjà payé;Reste à payer";
 
     public static string Construire(IEnumerable<PaiementDetail> paiements, string devise)
     {
@@ -24,6 +25,28 @@ public static class ExportCsvHelper
                 paiement.Mode.Libelle(),
                 paiement.Montant.ToString("0", CultureInfo.InvariantCulture),
                 paiement.UtilisateurNom
+            };
+            lignes.Add(string.Join(';', champs.Select(Echapper)));
+        }
+        return string.Join("\r\n", lignes);
+    }
+
+    public static string ConstruireImpayes(IEnumerable<CommandeListeItem> commandes, string devise)
+    {
+        ArgumentNullException.ThrowIfNull(commandes);
+        var lignes = new List<string> { EntetesImpayes };
+        foreach (var commande in commandes.OrderBy(c => c.DatePrevue).ThenBy(c => c.Id))
+        {
+            var champs = new[]
+            {
+                commande.NumeroTicket,
+                commande.ClientNom,
+                commande.ClientTelephone,
+                commande.Statut.Libelle(),
+                commande.DatePrevue.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
+                commande.MontantTotal.ToString("0", CultureInfo.InvariantCulture),
+                commande.MontantPaye.ToString("0", CultureInfo.InvariantCulture),
+                commande.ResteAPayer.ToString("0", CultureInfo.InvariantCulture)
             };
             lignes.Add(string.Join(';', champs.Select(Echapper)));
         }

@@ -72,10 +72,10 @@ public class CommandeRepository : ICommandeRepository
             const string sqlLigne = @"
                 INSERT INTO ligne_commande (
                     commande_id, type_vetement_id, service_id,
-                    quantite, prix_unitaire, couleur, remarque, photo)
+                    quantite, prix_unitaire, couleur, remarque, photo, libelle_personnalise)
                 VALUES (
                     @CommandeId, @TypeVetementId, @ServiceId,
-                    @Quantite, @PrixUnitaire, @Couleur, @Remarque, @Photo);";
+                    @Quantite, @PrixUnitaire, @Couleur, @Remarque, @Photo, @LibellePersonnalise);";
 
             foreach (var ligne in lignes)
             {
@@ -88,7 +88,8 @@ public class CommandeRepository : ICommandeRepository
                     ligne.PrixUnitaire,
                     ligne.Couleur,
                     ligne.Remarque,
-                    ligne.Photo
+                    ligne.Photo,
+                    ligne.LibellePersonnalise
                 }, tx);
             }
 
@@ -219,14 +220,15 @@ public class CommandeRepository : ICommandeRepository
             SELECT l.id,
                    l.commande_id,
                    l.type_vetement_id,
-                   tv.nom AS type_vetement_nom,
+                   COALESCE(NULLIF(l.libelle_personnalise, ''), tv.nom) AS type_vetement_nom,
                    l.service_id,
                    s.nom AS service_nom,
                    l.quantite,
                    l.prix_unitaire,
                    l.couleur,
                    l.remarque,
-                   l.photo
+                   l.photo,
+                   l.libelle_personnalise
             FROM ligne_commande l
             INNER JOIN type_vetement tv ON tv.id = l.type_vetement_id
             INNER JOIN service s ON s.id = l.service_id

@@ -55,6 +55,12 @@ public class ParametresService : IParametresService
             resultat.Rccm = LireTexte(donnees, "FactureRccm", defauts.Rccm);
             resultat.MentionLegale = LireTexte(donnees, "FactureMentionLegale", defauts.MentionLegale);
             resultat.UrlFacture = LireTexte(donnees, "FactureUrl", defauts.UrlFacture);
+            resultat.RappelApresJours = LireEntier(donnees, "RappelApresJours", defauts.RappelApresJours);
+            resultat.RappelIntervalleJours = LireEntier(donnees, "RappelIntervalleJours", defauts.RappelIntervalleJours);
+            resultat.RappelMax = LireEntier(donnees, "RappelMax", defauts.RappelMax);
+            resultat.ModeleMessageRecu = LireTexte(donnees, "ModeleMessageRecu", defauts.ModeleMessageRecu);
+            resultat.ModeleMessageRappel = LireTexte(donnees, "ModeleMessageRappel", defauts.ModeleMessageRappel);
+            resultat.ModeleMessagePret = LireTexte(donnees, "ModeleMessagePret", defauts.ModeleMessagePret);
 
             Courants = resultat;
             return new ResultatOperation(true, "Paramètres chargés");
@@ -98,7 +104,9 @@ public class ParametresService : IParametresService
                 RemiseFidelitePourcent = nouveaux.RemiseFidelitePourcent,
                 JoursAbandon = nouveaux.JoursAbandon,
                 Email = nouveaux.Email.Trim(), Niu = nouveaux.Niu.Trim(), Rccm = nouveaux.Rccm.Trim(),
-                MentionLegale = nouveaux.MentionLegale.Trim(), UrlFacture = nouveaux.UrlFacture.Trim()
+                MentionLegale = nouveaux.MentionLegale.Trim(), UrlFacture = nouveaux.UrlFacture.Trim(),
+                RappelApresJours = nouveaux.RappelApresJours, RappelIntervalleJours = nouveaux.RappelIntervalleJours,
+                RappelMax = nouveaux.RappelMax, ModeleMessageRecu = nouveaux.ModeleMessageRecu.Trim(), ModeleMessageRappel = nouveaux.ModeleMessageRappel.Trim(), ModeleMessagePret = nouveaux.ModeleMessagePret.Trim()
             };
 
             var paires = new Dictionary<string, string>
@@ -114,7 +122,12 @@ public class ParametresService : IParametresService
                 [ClesParametres.RemiseFidelitePourcent] = propres.RemiseFidelitePourcent.ToString(CultureInfo.InvariantCulture),
                 [ClesParametres.JoursAbandon] = propres.JoursAbandon.ToString(CultureInfo.InvariantCulture),
                 ["FactureEmail"] = propres.Email, ["FactureNiu"] = propres.Niu, ["FactureRccm"] = propres.Rccm,
-                ["FactureMentionLegale"] = propres.MentionLegale, ["FactureUrl"] = propres.UrlFacture
+                ["FactureMentionLegale"] = propres.MentionLegale, ["FactureUrl"] = propres.UrlFacture,
+                ["RappelApresJours"] = propres.RappelApresJours.ToString(CultureInfo.InvariantCulture),
+                ["RappelIntervalleJours"] = propres.RappelIntervalleJours.ToString(CultureInfo.InvariantCulture),
+                ["RappelMax"] = propres.RappelMax.ToString(CultureInfo.InvariantCulture),
+                ["ModeleMessageRecu"] = propres.ModeleMessageRecu, ["ModeleMessageRappel"] = propres.ModeleMessageRappel,
+                ["ModeleMessagePret"] = propres.ModeleMessagePret
             };
 
             await Task.Run(() => _depot.DefinirPlusieurs(paires));

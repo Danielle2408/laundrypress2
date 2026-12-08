@@ -10,6 +10,7 @@ public sealed class LigneBrouillon : INotifyPropertyChanged
     public event PropertyChangedEventHandler? PropertyChanged;
     public int TypeVetementId { get; set; }
     public string TypeVetementNom { get; set; } = string.Empty;
+    public string? LibellePersonnalise { get; set; }
     public int ServiceId { get; set; }
     public string ServiceNom { get; set; } = string.Empty;
     public int Quantite { get; set; } = 1;

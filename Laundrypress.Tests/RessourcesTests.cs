@@ -54,16 +54,16 @@ public class RessourcesTests
     }
 
     [Fact]
-    public void SchemaSql_ContientCreateTablePourLes12Tables()
+    public void SchemaSql_ContientCreateTablePourLes13Tables()
     {
         var contenu = LireRessource("schema.sql");
 
-        // 11 tables métier + schema_version = 12 tables
+        // 12 tables métier + schema_version = 13 tables
         var tablesAttendues = new[]
         {
             "schema_version", "utilisateur", "client", "service",
             "type_vetement", "tarif", "commande", "ligne_commande",
-            "paiement", "incident", "historique_statut", "parametre"
+            "paiement", "incident", "historique_statut", "notification_client", "parametre"
         };
 
         foreach (var table in tablesAttendues)
@@ -123,5 +123,27 @@ public class RessourcesTests
         Assert.Contains("CREATE UNIQUE INDEX IF NOT EXISTS ux_utilisateur_login_lower ON utilisateur (lower(login))",contenu,StringComparison.OrdinalIgnoreCase);
         Assert.Contains("unique_violation",contenu,StringComparison.OrdinalIgnoreCase);
         Assert.Matches("VALUES\\s*\\(\\s*4\\s*,",contenu);
+    }
+
+    [Fact]
+    public void SchemaSql_ContientMigrationWhatsAppVersion5()
+    {
+        var contenu=LireRessource("schema.sql");
+        Assert.Contains("accepte_whatsapp",contenu,StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("CREATE TABLE IF NOT EXISTS notification_client",contenu,StringComparison.OrdinalIgnoreCase);
+        Assert.Matches("VALUES\\s*\\(\\s*5\\s*,\\s*'Consentement WhatsApp",contenu);
+        Assert.Contains("ix_notification_client_commande_type_date",contenu,StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("ix_notification_client_client",contenu,StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("UPDATE parametre SET valeur = 'laundrypress' WHERE cle = 'nom_pressing'",contenu,StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void SchemaSql_ContientArticlesPersonnalisesEtTypeAutre()
+    {
+        var contenu=LireRessource("schema.sql");
+        Assert.Contains("INSERT INTO type_vetement (nom) VALUES ('Autre')",contenu,StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("ADD COLUMN IF NOT EXISTS libelle_personnalise",contenu,StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("'Pret'",contenu,StringComparison.OrdinalIgnoreCase);
+        Assert.Matches("VALUES\\s*\\(\\s*6\\s*,\\s*'Articles personnalisés",contenu);
     }
 }

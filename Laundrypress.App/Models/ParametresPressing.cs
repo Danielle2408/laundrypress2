@@ -9,7 +9,7 @@ namespace Laundrypress.App.Models;
 /// </summary>
 public partial class ParametresPressing
 {
-    public string NomPressing { get; set; } = "Laundrypress";
+    public string NomPressing { get; set; } = "laundrypress";
     public string Adresse { get; set; } = "Yaoundé, Cameroun";
     public string Telephone { get; set; } = "+237 600 000 000";
     public string Devise { get; set; } = "FCFA";
@@ -24,6 +24,12 @@ public partial class ParametresPressing
     public string Rccm { get; set; } = string.Empty;
     public string MentionLegale { get; set; } = string.Empty;
     public string UrlFacture { get; set; } = string.Empty;
+    public int RappelApresJours { get; set; } = 2;
+    public int RappelIntervalleJours { get; set; } = 3;
+    public int RappelMax { get; set; } = 3;
+    public string ModeleMessageRecu { get; set; } = "Bonjour {client}, voici votre facture {ticket}. Prévue le {date_prevue}. {pressing}";
+    public string ModeleMessageRappel { get; set; } = "Bonjour {client}, votre linge (ticket {ticket}) est prêt depuis {jours} jours. {pressing}, {adresse}, {telephone}";
+    public string ModeleMessagePret { get; set; } = "Bonjour {client}, votre commande {ticket} est prête à être retirée. {pressing}";
 
     /// <summary>
     /// Valide l'ensemble des propriétés. Renvoie un dictionnaire vide
@@ -59,6 +65,13 @@ public partial class ParametresPressing
         if (UrlFacture.Length > 200 || (!string.IsNullOrWhiteSpace(UrlFacture)
             && (!Uri.TryCreate(UrlFacture.Trim(), UriKind.Absolute, out var url) || url.Scheme is not ("http" or "https"))))
             erreurs[nameof(UrlFacture)] = "L'adresse des factures doit être une URL HTTP ou HTTPS de 200 caractères maximum.";
+
+        if (RappelApresJours is < 1 or > 60) erreurs[nameof(RappelApresJours)] = "Le délai avant le premier rappel doit être compris entre 1 et 60 jours.";
+        if (RappelIntervalleJours is < 1 or > 30) erreurs[nameof(RappelIntervalleJours)] = "L'intervalle entre les rappels doit être compris entre 1 et 30 jours.";
+        if (RappelMax is < 1 or > 10) erreurs[nameof(RappelMax)] = "Le nombre maximal de rappels doit être compris entre 1 et 10.";
+        ValiderModele(ModeleMessageRecu, nameof(ModeleMessageRecu), erreurs);
+        ValiderModele(ModeleMessageRappel, nameof(ModeleMessageRappel), erreurs);
+        ValiderModele(ModeleMessagePret, nameof(ModeleMessagePret), erreurs);
 
         // --- Champs numériques ---
         if (DelaiStandardJours < 1 || DelaiStandardJours > 60)
@@ -99,8 +112,28 @@ public partial class ParametresPressing
         SeuilPointsRemise = SeuilPointsRemise,
         RemiseFidelitePourcent = RemiseFidelitePourcent,
         JoursAbandon = JoursAbandon,
-        Email = Email, Niu = Niu, Rccm = Rccm, MentionLegale = MentionLegale, UrlFacture = UrlFacture
+        Email = Email, Niu = Niu, Rccm = Rccm, MentionLegale = MentionLegale, UrlFacture = UrlFacture,
+        RappelApresJours = RappelApresJours, RappelIntervalleJours = RappelIntervalleJours, RappelMax = RappelMax,
+        ModeleMessageRecu = ModeleMessageRecu, ModeleMessageRappel = ModeleMessageRappel, ModeleMessagePret = ModeleMessagePret
     };
+
+    private static void ValiderModele(string? modele, string propriete, Dictionary<string, string> erreurs)
+    {
+        if (modele is null || modele.Length > 500)
+        {
+            erreurs[propriete] = "Le message est obligatoire et ne peut pas dépasser 500 caractères.";
+            return;
+        }
+        var autorises = new HashSet<string>(["client", "ticket", "date_prevue", "jours", "pressing", "adresse", "telephone"], StringComparer.Ordinal);
+        foreach (Match marqueur in Regex.Matches(modele, @"\{([^{}]*)\}"))
+            if (!autorises.Contains(marqueur.Groups[1].Value))
+            {
+                erreurs[propriete] = $"Le marqueur {{{marqueur.Groups[1].Value}}} n'est pas autorisé.";
+                return;
+            }
+        var sansMarqueursValides = Regex.Replace(modele, @"\{[^{}]*\}", string.Empty);
+        if (Regex.IsMatch(sansMarqueursValides, @"[{}]")) erreurs[propriete] = "Un marqueur de message est mal formé.";
+    }
 
     /// <summary>
     /// Regex pour valider un numéro de téléphone : uniquement chiffres ASCII, espaces,

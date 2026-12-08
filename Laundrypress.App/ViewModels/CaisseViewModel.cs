@@ -8,7 +8,7 @@ using Microsoft.Win32;
 
 namespace Laundrypress.App.ViewModels;
 
-public sealed class CaisseViewModel : ViewModelBase
+public sealed class CaisseViewModel : ViewModelBase, IDisposable
 {
     private readonly Func<DateTime> _horloge;
     private readonly DispatcherTimer _minuteur;
@@ -18,6 +18,8 @@ public sealed class CaisseViewModel : ViewModelBase
     private bool _actualisationActive;
     private bool _rechargeDemandee;
     private string _erreur = string.Empty;
+    private string _texteRecherche = string.Empty;
+    private ModePaiement? _modeFiltre;
     private DateTime _dateSelectionnee;
     private ResumeJournee _resume = new();
     private ImpayesCaisse _impayes = new([], 0m, 0, 0);
@@ -28,7 +30,9 @@ public sealed class CaisseViewModel : ViewModelBase
     {
         _horloge = () => DateTime.Now;
         PaiementsJour = [];
+        PaiementsAffiches = [];
         CommandesImpayees = [];
+        ImpayesAffiches = [];
         _dateSelectionnee = _horloge().Date;
         PrecedentCommand = new RelayCommand(Precedent, () => DateSelectionnee > DateTime.MinValue.Date);
         SuivantCommand = new RelayCommand(Suivant, () => DateSelectionnee < AujourdHui);
@@ -36,6 +40,9 @@ public sealed class CaisseViewModel : ViewModelBase
         ActualiserCommand = new RelayCommand(async _ => await ChargerAsync(silencieuse: true), _ => !Chargement);
         ReessayerCommand = new RelayCommand(async _ => await ChargerAsync(silencieuse: false), _ => !Chargement);
         ExporterCommand = new RelayCommand(async _ => await ExporterAsync(), _ => PaiementsJour.Count > 0 && !Chargement);
+        ExporterImpayesCommand = new RelayCommand(async _ => await ExporterImpayesAsync(), _ => CommandesImpayees.Count > 0 && !Chargement);
+        FiltrerModeCommand = new RelayCommand(p => ModeFiltre = p is ModePaiement mode ? mode : null);
+        ReinitialiserFiltresCommand = new RelayCommand(_ => { ModeFiltre = null; TexteRecherche = string.Empty; });
         OuvrirRecuCommand = new RelayCommand(async p => { if (p is int id) await OuvrirRecuAsync(id); });
         EncaisserCommand = new RelayCommand(p =>
         {
@@ -55,13 +62,18 @@ public sealed class CaisseViewModel : ViewModelBase
     }
 
     public ObservableCollection<PaiementDetail> PaiementsJour { get; }
+    public ObservableCollection<PaiementDetail> PaiementsAffiches { get; }
     public ObservableCollection<CommandeListeItem> CommandesImpayees { get; }
+    public ObservableCollection<CommandeListeItem> ImpayesAffiches { get; }
     public RelayCommand PrecedentCommand { get; }
     public RelayCommand SuivantCommand { get; }
     public RelayCommand AujourdHuiCommand { get; }
     public RelayCommand ActualiserCommand { get; }
     public RelayCommand ReessayerCommand { get; }
     public RelayCommand ExporterCommand { get; }
+    public RelayCommand ExporterImpayesCommand { get; }
+    public RelayCommand FiltrerModeCommand { get; }
+    public RelayCommand ReinitialiserFiltresCommand { get; }
     public RelayCommand OuvrirRecuCommand { get; }
     public RelayCommand EncaisserCommand { get; }
 
@@ -85,7 +97,18 @@ public sealed class CaisseViewModel : ViewModelBase
     public ImpayesCaisse Impayes { get => _impayes; private set { if (SetProperty(ref _impayes, value)) NotifierImpayes(); } }
     public int OngletSelectionne { get => _ongletSelectionne; set => SetProperty(ref _ongletSelectionne, value); }
     public bool ChargementInitial { get => _chargementInitial; private set => SetProperty(ref _chargementInitial, value); }
-    public bool Chargement { get => _chargement; private set { if (SetProperty(ref _chargement, value)) { ActualiserCommand.RaiseCanExecuteChanged(); ReessayerCommand.RaiseCanExecuteChanged(); ExporterCommand.RaiseCanExecuteChanged(); } } }
+    public bool Chargement { get => _chargement; private set { if (SetProperty(ref _chargement, value)) { ActualiserCommand.RaiseCanExecuteChanged(); ReessayerCommand.RaiseCanExecuteChanged(); ExporterCommand.RaiseCanExecuteChanged(); ExporterImpayesCommand.RaiseCanExecuteChanged(); } } }
+    public string TexteRecherche { get => _texteRecherche; set { if (SetProperty(ref _texteRecherche, value)) AppliquerFiltres(); } }
+    public ModePaiement? ModeFiltre { get => _modeFiltre; set { if (SetProperty(ref _modeFiltre, value)) { OnPropertyChanged(nameof(FiltreTous)); OnPropertyChanged(nameof(FiltreEspeces)); OnPropertyChanged(nameof(FiltreMobileMoney)); OnPropertyChanged(nameof(FiltreCarte)); AppliquerFiltres(); } } }
+    public bool FiltreTous => ModeFiltre is null;
+    public bool FiltreEspeces => ModeFiltre == ModePaiement.Especes;
+    public bool FiltreMobileMoney => ModeFiltre == ModePaiement.MobileMoney;
+    public bool FiltreCarte => ModeFiltre == ModePaiement.Carte;
+    public bool FiltreActif => ModeFiltre.HasValue || !string.IsNullOrWhiteSpace(TexteRecherche);
+    public bool AucunPaiementAffiche => PaiementsAffiches.Count == 0;
+    public bool AucunImpayesAffiche => ImpayesAffiches.Count == 0;
+    public string MessagePaiementsAffichesVides => FiltreActif && PaiementsJour.Count > 0 ? "Aucun paiement ne correspond au filtre" : MessagePaiementsVides;
+    public string MessageImpayesAffichesVides => !string.IsNullOrWhiteSpace(TexteRecherche) && CommandesImpayees.Count > 0 ? "Aucun impayé ne correspond à la recherche" : "Toutes les commandes sont réglées.";
     public string Erreur { get => _erreur; private set { if (SetProperty(ref _erreur, value)) OnPropertyChanged(nameof(AfficherErreur)); } }
     public bool AfficherErreur => !string.IsNullOrWhiteSpace(Erreur);
     public bool EstAujourdhui => NavigationDate.EstAujourdhui(DateSelectionnee, AujourdHui);
@@ -116,6 +139,8 @@ public sealed class CaisseViewModel : ViewModelBase
         _actualisationActive = false;
         _minuteur.Stop();
     }
+
+    public void Dispose() => Desactiver();
 
     public async Task ChargerAsync(bool silencieuse)
     {
@@ -150,9 +175,11 @@ public sealed class CaisseViewModel : ViewModelBase
                 Impayes = impayes.Valeur;
                 Synchroniser(CommandesImpayees, impayes.Valeur.Commandes, c => c.Id);
             }
+            AppliquerFiltres();
             OnPropertyChanged(nameof(MessagePaiementsVides));
             OnPropertyChanged(nameof(AucunPaiement));
             ExporterCommand.RaiseCanExecuteChanged();
+            ExporterImpayesCommand.RaiseCanExecuteChanged();
         }
         catch (Exception ex)
         {
@@ -203,6 +230,58 @@ public sealed class CaisseViewModel : ViewModelBase
         var resultat = await App.Caisse.ExporterCsvAsync(DateSelectionnee, dialogue.FileName);
         if (resultat.Succes) NotificationService.Succes($"Export enregistré : {System.IO.Path.GetFileName(dialogue.FileName)}");
         else { Erreur = resultat.Message; NotificationService.Erreur(resultat.Message); }
+    }
+
+    private async Task ExporterImpayesAsync()
+    {
+        if (CommandesImpayees.Count == 0) return;
+        var dialogue = new SaveFileDialog
+        {
+            Title = "Exporter les commandes impayées",
+            Filter = "Fichier CSV (*.csv)|*.csv",
+            FileName = $"impayes_{AujourdHui:yyyy-MM-dd}.csv",
+            AddExtension = true,
+            DefaultExt = ".csv",
+            OverwritePrompt = true
+        };
+        if (dialogue.ShowDialog(Application.Current?.MainWindow) != true) return;
+        var resultat = await App.Caisse.ExporterImpayesCsvAsync(dialogue.FileName);
+        if (resultat.Succes) NotificationService.Succes($"Export enregistré : {System.IO.Path.GetFileName(dialogue.FileName)}");
+        else { Erreur = resultat.Message; NotificationService.Erreur(resultat.Message); }
+    }
+
+    public static IReadOnlyList<PaiementDetail> FiltrerPaiements(IEnumerable<PaiementDetail> source, ModePaiement? mode, string? texte)
+    {
+        var requete = source;
+        if (mode.HasValue) requete = requete.Where(p => p.Mode == mode.Value);
+        if (!string.IsNullOrWhiteSpace(texte))
+        {
+            var terme = texte.Trim();
+            requete = requete.Where(p => p.NumeroTicket.Contains(terme, StringComparison.OrdinalIgnoreCase)
+                || p.ClientNom.Contains(terme, StringComparison.OrdinalIgnoreCase)
+                || p.UtilisateurNom.Contains(terme, StringComparison.OrdinalIgnoreCase));
+        }
+        return requete.ToArray();
+    }
+
+    public static IReadOnlyList<CommandeListeItem> FiltrerImpayes(IEnumerable<CommandeListeItem> source, string? texte)
+    {
+        if (string.IsNullOrWhiteSpace(texte)) return source.ToArray();
+        var terme = texte.Trim();
+        return source.Where(c => c.NumeroTicket.Contains(terme, StringComparison.OrdinalIgnoreCase)
+            || c.ClientNom.Contains(terme, StringComparison.OrdinalIgnoreCase)
+            || c.ClientTelephone.Contains(terme, StringComparison.OrdinalIgnoreCase)).ToArray();
+    }
+
+    private void AppliquerFiltres()
+    {
+        Synchroniser(PaiementsAffiches, FiltrerPaiements(PaiementsJour, ModeFiltre, TexteRecherche), p => p.Id);
+        Synchroniser(ImpayesAffiches, FiltrerImpayes(CommandesImpayees, TexteRecherche), c => c.Id);
+        OnPropertyChanged(nameof(FiltreActif));
+        OnPropertyChanged(nameof(AucunPaiementAffiche));
+        OnPropertyChanged(nameof(AucunImpayesAffiche));
+        OnPropertyChanged(nameof(MessagePaiementsAffichesVides));
+        OnPropertyChanged(nameof(MessageImpayesAffichesVides));
     }
 
     private async Task OuvrirRecuAsync(int paiementId)

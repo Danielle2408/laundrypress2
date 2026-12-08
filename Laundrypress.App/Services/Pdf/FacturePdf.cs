@@ -36,7 +36,7 @@ public sealed class FacturePdf(FactureModele modele, byte[] qrPng, byte[]? logoP
     private void Entete(IContainer c) => c.Row(r =>
     {
         r.ConstantItem(58).Height(58).Element(x => { if (logoPng is null) x.Text("LP").Bold(); else x.Image(logoPng).FitArea(); });
-        r.RelativeItem().PaddingLeft(10).Column(x => { x.Item().Text(modele.NomPressing).FontSize(14).Bold(); Texte(x, modele.Adresse); Texte(x, modele.Telephone); Texte(x, modele.Email); Texte(x, modele.Niu is "" ? "" : $"NIU {modele.Niu}"); Texte(x, modele.Rccm is "" ? "" : $"RCCM {modele.Rccm}"); });
+        r.RelativeItem().PaddingLeft(10).Column(x => { x.Item().Text(modele.NomPressing).FontSize(14).Bold(); Texte(x, modele.Adresse); Texte(x, modele.Telephone); Texte(x, modele.Email); Texte(x, string.IsNullOrWhiteSpace(modele.Niu) ? "" : $"NIU {modele.Niu.Trim()}"); Texte(x, string.IsNullOrWhiteSpace(modele.Rccm) ? "" : $"RCCM {modele.Rccm.Trim()}"); });
         r.ConstantItem(235).Column(x =>
         {
             x.Item().AlignRight().Text("FACTURE").FontSize(20).Bold().FontColor(CouleursPdf.OrangeFonce);
@@ -53,7 +53,6 @@ public sealed class FacturePdf(FactureModele modele, byte[] qrPng, byte[]? logoP
     {
         t.ColumnsDefinition(col => { col.RelativeColumn(5); col.RelativeColumn(1); col.RelativeColumn(2); col.RelativeColumn(2); });
         t.Header(h => { foreach (var label in new[] { "Désignation", "Qté", "Prix unitaire", "Montant" }) h.Cell().Background(CouleursPdf.Anthracite).Padding(6).Text(label).FontColor(CouleursPdf.Blanc).Bold(); });
-        if (modele.SousTotal is not null) t.Cell().ColumnSpan(4).PaddingBottom(4).Text($"Sous-total : {modele.SousTotal}");
         foreach (var (l, i) in modele.Lignes.Select((l, i) => (l, i)))
         {
             var fond = i % 2 == 0 ? CouleursPdf.GrisClair : CouleursPdf.Blanc;
@@ -62,16 +61,19 @@ public sealed class FacturePdf(FactureModele modele, byte[] qrPng, byte[]? logoP
             t.Cell().Background(fond).Padding(6).AlignRight().Text(l.PrixUnitaire);
             t.Cell().Background(fond).Padding(6).AlignRight().Text(l.Montant);
         }
-        if (modele.Remise is not null) t.Cell().ColumnSpan(4).Padding(6).Text(modele.Remise);
     });
 
     private void Totaux(IContainer c) => c.Border(1).BorderColor(CouleursPdf.GrisClair).Padding(10).Column(x =>
     {
-        x.Item().Row(r => { r.RelativeItem().Text("TOTAL").Bold().FontColor(CouleursPdf.OrangeFonce); r.AutoItem().Text(modele.Total).Bold().FontColor(CouleursPdf.OrangeFonce); });
+        x.Spacing(3);
+        if (modele.SousTotal is not null) x.Item().Row(r => { r.RelativeItem().Text("Sous-total").FontColor(CouleursPdf.GrisMoyen); r.AutoItem().Text(modele.SousTotal).FontColor(CouleursPdf.GrisMoyen); });
+        if (modele.Urgente) x.Item().Text("Supplément urgence appliqué").FontSize(8).FontColor(CouleursPdf.OrangeFonce);
+        if (modele.Remise is not null) x.Item().Text(modele.Remise).FontSize(8).FontColor(CouleursPdf.Succes);
+        x.Item().PaddingTop(2).Row(r => { r.RelativeItem().Text("TOTAL").Bold().FontColor(CouleursPdf.OrangeFonce); r.AutoItem().Text(modele.Total).Bold().FontColor(CouleursPdf.OrangeFonce); });
         x.Item().Row(r => { r.RelativeItem().Text("Déjà payé"); r.AutoItem().Text(modele.DejaPaye); });
         x.Item().Row(r => { r.RelativeItem().Text("Reste à payer").Bold(); r.AutoItem().Text(modele.ResteAPayer).Bold(); });
     });
 
-    private void Paiements(IContainer c) => c.Column(x => { x.Item().Text("Paiements reçus").Bold(); foreach (var p in modele.Paiements) x.Item().Row(r => { r.RelativeItem().Text($"{p.Date} — {p.Mode}"); r.AutoItem().Text(p.Montant); }); });
+    private void Paiements(IContainer c) => c.Border(1).BorderColor(CouleursPdf.GrisClair).Padding(10).Column(x => { x.Spacing(2); x.Item().Text($"Paiements reçus ({modele.Paiements.Count})").Bold().FontColor(CouleursPdf.OrangeFonce); foreach (var p in modele.Paiements) x.Item().Row(r => { r.RelativeItem().Text($"{p.Date} — {p.Mode}"); r.AutoItem().Text(p.Montant); }); });
     private static void Texte(ColumnDescriptor c, string? v) { if (!string.IsNullOrWhiteSpace(v)) c.Item().Text(v); }
 }

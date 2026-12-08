@@ -21,6 +21,12 @@ public sealed class DepotViewModel : ViewModelBase, IDisposable
     private string _rechercheClient = string.Empty;
     private string _nomNouveauClient = string.Empty;
     private string _telephoneNouveauClient = string.Empty;
+    private bool _accepteWhatsAppNouveauClient;
+    private bool _envoyerFactureWhatsApp;
+    private string _etatWhatsApp = string.Empty;
+    private int _commandeSuccesId;
+    private bool _consentementWhatsAppSucces;
+    private bool _factureWhatsAppEnCours;
     private string _erreurNom = string.Empty;
     private string _erreurTelephone = string.Empty;
     private Client? _clientDoublon;
@@ -38,6 +44,7 @@ public sealed class DepotViewModel : ViewModelBase, IDisposable
     private List<TypeVetement> _typesVetement = [];
     private Service? _serviceCourant;
     private TypeVetement? _typeVetementCourant;
+    private string _nomArticlePersonnalise = string.Empty;
     private decimal? _prixCourant;
     private int _quantite = 1;
     private string _couleur = string.Empty;
@@ -87,6 +94,8 @@ public sealed class DepotViewModel : ViewModelBase, IDisposable
         FactureCommand = new RelayCommand(() => _ = GenererFactureAsync(), () => Succes && Resultat?.CommandeId > 0 && PeutVoirFacture && !FactureEnCours);
         VoirCommandesCommand = new RelayCommand(() => NavigationService.Naviguer(Ecrans.Commandes), () => Succes);
         NouveauDepotCommand = new RelayCommand(CommencerNouveauDepot, () => Succes);
+        ConsentementWhatsAppCommand = new RelayCommand(async () => await AccepterConsentementWhatsAppAsync(), () => _brouillon.ClientId.HasValue && !_brouillon.ClientAccepteWhatsApp);
+        EnvoyerFactureWhatsAppCommand = new RelayCommand(async () => await EnvoyerFactureWhatsAppAsync(), () => Succes && EnvoyerFactureWhatsApp && !FactureWhatsAppEnCours);
         ChangerClientCommand = new RelayCommand(() => ChangerEtape(0), () => ClientSelectionne);
         _etape = _brouillon.EtapeMaximaleAtteignable;
         _ = ChargerAsync(_parametreInitial);
@@ -102,6 +111,13 @@ public sealed class DepotViewModel : ViewModelBase, IDisposable
     public string RechercheClient { get => _rechercheClient; set { if (SetProperty(ref _rechercheClient, value)) _ = RechercherClientsAsync(); } }
     public string NomNouveauClient { get => _nomNouveauClient; set => SetProperty(ref _nomNouveauClient, value); }
     public string TelephoneNouveauClient { get => _telephoneNouveauClient; set { SetProperty(ref _telephoneNouveauClient, value); ClientDoublon = null; } }
+    public bool AccepteWhatsAppNouveauClient { get=>_accepteWhatsAppNouveauClient; set=>SetProperty(ref _accepteWhatsAppNouveauClient,value); }
+    public bool EnvoyerFactureWhatsApp { get=>_envoyerFactureWhatsApp; set { if(!_brouillon.ClientAccepteWhatsApp && value)return; if(SetProperty(ref _envoyerFactureWhatsApp,value)) EnvoyerFactureWhatsAppCommand?.RaiseCanExecuteChanged(); } }
+    public string EtatWhatsApp { get=>_etatWhatsApp; private set=>SetProperty(ref _etatWhatsApp,value); }
+    public bool FactureWhatsAppEnCours { get=>_factureWhatsAppEnCours; private set { if(SetProperty(ref _factureWhatsAppEnCours,value)) EnvoyerFactureWhatsAppCommand?.RaiseCanExecuteChanged(); } }
+    public bool PeutEnvoyerFactureWhatsApp => App.Auth.PeutAcceder(Ecrans.Retrait) && (Succes ? _consentementWhatsAppSucces : _brouillon.ClientAccepteWhatsApp);
+    public bool ClientAccepteWhatsApp => Succes ? _consentementWhatsAppSucces : _brouillon.ClientAccepteWhatsApp;
+    public bool EstModeApiWhatsApp => App.Config.ObtenirWhatsApp().Mode == ModeWhatsApp.Api;
     public string ErreurNom { get => _erreurNom; private set => SetProperty(ref _erreurNom, value); }
     public string ErreurTelephone { get => _erreurTelephone; private set => SetProperty(ref _erreurTelephone, value); }
     public Client? ClientDoublon { get => _clientDoublon; private set { if (SetProperty(ref _clientDoublon, value)) OnPropertyChanged(nameof(TexteClientDoublon)); } }
@@ -173,13 +189,28 @@ public sealed class DepotViewModel : ViewModelBase, IDisposable
     public bool FactureEnCours { get => _factureEnCours; private set { if (SetProperty(ref _factureEnCours, value)) FactureCommand.RaiseCanExecuteChanged(); } }
     public RelayCommand VoirCommandesCommand { get; }
     public RelayCommand NouveauDepotCommand { get; }
+    public RelayCommand ConsentementWhatsAppCommand { get; }
+    public RelayCommand EnvoyerFactureWhatsAppCommand { get; }
     public RelayCommand ChangerClientCommand { get; }
 
-    public TypeVetement? TypeVetementCourant { get => _typeVetementCourant; set { if (SetProperty(ref _typeVetementCourant, value)) _ = MettreAJourPrixAsync(); } }
+    public TypeVetement? TypeVetementCourant
+    {
+        get => _typeVetementCourant;
+        set
+        {
+            if (!SetProperty(ref _typeVetementCourant, value)) return;
+            OnPropertyChanged(nameof(TypeVetementAutre));
+            if (!TypeVetementAutre) NomArticlePersonnalise=string.Empty;
+            OnPropertyChanged(nameof(PeutAjouterLigne)); AjouterLigneCommand.RaiseCanExecuteChanged();
+            _ = MettreAJourPrixAsync();
+        }
+    }
+    public bool TypeVetementAutre => string.Equals(TypeVetementCourant?.Nom,"Autre",StringComparison.OrdinalIgnoreCase);
+    public string NomArticlePersonnalise { get=>_nomArticlePersonnalise; set { if(SetProperty(ref _nomArticlePersonnalise,Troncature(value,60))){OnPropertyChanged(nameof(PeutAjouterLigne));AjouterLigneCommand.RaiseCanExecuteChanged();} } }
     public Service? ServiceCourant { get => _serviceCourant; set { if (SetProperty(ref _serviceCourant, value)) _ = MettreAJourPrixAsync(); } }
     public decimal? PrixCourant { get => _prixCourant; private set { if (SetProperty(ref _prixCourant, value)) { OnPropertyChanged(nameof(TextePrix)); OnPropertyChanged(nameof(PeutAjouterLigne)); AjouterLigneCommand.RaiseCanExecuteChanged(); } } }
     public string TextePrix => _verificationPrix ? "Lecture du tarif…" : PrixCourant is decimal prix ? $"Prix unitaire : {MonnaieHelper.Formater(prix, App.Parametres.Courants.Devise)}" : string.Empty;
-    public bool PeutAjouterLigne => PrixCourant.HasValue && !ChargementCatalogue && !_verificationPrix;
+    public bool PeutAjouterLigne => PrixCourant.HasValue && !ChargementCatalogue && !_verificationPrix && (!TypeVetementAutre || !string.IsNullOrWhiteSpace(NomArticlePersonnalise));
     public int Quantite { get => _quantite; set => SetProperty(ref _quantite, Bornes.Limiter(value, 1, 999)); }
     public string Couleur { get => _couleur; set => SetProperty(ref _couleur, Troncature(value, 40)); }
     public string RemarqueArticle { get => _remarqueArticle; set => SetProperty(ref _remarqueArticle, Troncature(value, 120)); }
@@ -192,7 +223,7 @@ public sealed class DepotViewModel : ViewModelBase, IDisposable
     public int RevisionFocusType => _revisionFocusType;
     public int RevisionFocusRecherche => _revisionFocusRecherche;
 
-    public void OuvrirNouveauClient() { CreationClientVisible = true; NomNouveauClient = string.Empty; TelephoneNouveauClient = string.Empty; ErreurNom = ErreurTelephone = string.Empty; }
+    public void OuvrirNouveauClient() { CreationClientVisible = true; NomNouveauClient = string.Empty; TelephoneNouveauClient = string.Empty; AccepteWhatsAppNouveauClient = false; ErreurNom = ErreurTelephone = string.Empty; }
     public void NaviguerEtape(int etape) { if (etape < Etape && etape <= EtapeMaximaleAtteignable) ChangerEtape(etape); }
 
     private async Task ChargerAsync(ParametreDepotClient? parametre = null)
@@ -204,7 +235,7 @@ public sealed class DepotViewModel : ViewModelBase, IDisposable
         {
             var catalogue = await Task.Run(() => (Services: App.Tarifs.ObtenirServices(true), Types: App.Tarifs.ObtenirTypesVetement()));
             Services.Clear(); foreach (var service in catalogue.Services.Where(s => s.Actif)) Services.Add(service);
-            TypesVetement.Clear(); foreach (var type in catalogue.Types) TypesVetement.Add(type);
+            TypesVetement.Clear(); foreach (var type in catalogue.Types.OrderBy(t=>string.Equals(t.Nom,"Autre",StringComparison.OrdinalIgnoreCase)?1:0).ThenBy(t=>t.Nom,StringComparer.CurrentCultureIgnoreCase)) TypesVetement.Add(type);
             ErreurCatalogue = string.Empty;
             try
             {
@@ -274,7 +305,19 @@ public sealed class DepotViewModel : ViewModelBase, IDisposable
         finally { if (sequence == _sequenceRecherche) ChargementClient = false; }
     }
 
-    private void ChoisirClient(Client client) { _brouillon.ChoisirClient(client); CreationClientVisible = false; ChangerEtape(1); Recalculer(); }
+    private void ChoisirClient(Client client) { _brouillon.ChoisirClient(client); EnvoyerFactureWhatsApp=client.AccepteWhatsApp; CreationClientVisible = false; ChangerEtape(1); Recalculer(); }
+
+    private async Task AccepterConsentementWhatsAppAsync()
+    {
+        if (_brouillon.ClientId is not int id || !MessageService.Confirmer("Le client accepte de recevoir ses factures et rappels par WhatsApp. Enregistrer ce consentement ?")) return;
+        var resultat=await App.Clients.DefinirConsentementAsync(id,true);
+        if(!resultat.Succes){NotificationService.Erreur(resultat.Message);return;}
+        var client=App.Clients.ObtenirParId(id).Valeur;
+        if(client is not null)_brouillon.ChoisirClient(client);
+        EnvoyerFactureWhatsApp=true;
+        OnPropertyChanged(nameof(ClientAccepteWhatsApp)); OnPropertyChanged(nameof(PeutEnvoyerFactureWhatsApp));
+        NotificationService.Succes("Consentement enregistré");
+    }
 
     private async Task CreerClientAsync()
     {
@@ -284,7 +327,7 @@ public sealed class DepotViewModel : ViewModelBase, IDisposable
         ChargementClient = true;
         try
         {
-            var resultat = await Task.Run(() => App.Clients.Ajouter(new Client { Nom = NomNouveauClient, Telephone = TelephoneNouveauClient }));
+            var resultat = await Task.Run(() => App.Clients.Ajouter(new Client { Nom = NomNouveauClient, Telephone = TelephoneNouveauClient, AccepteWhatsApp = AccepteWhatsAppNouveauClient }));
             if (!resultat.Succes)
             {
                 ErreurNom = resultat.Erreurs.GetValueOrDefault(nameof(Client.Nom), string.Empty);
@@ -313,7 +356,7 @@ public sealed class DepotViewModel : ViewModelBase, IDisposable
             var prix = await Task.Run(() => App.Tarifs.ObtenirPrixPourDepot(serviceId, typeId));
             if (sequence != _sequenceTarif) return;
             PrixCourant = prix;
-            if (PrixCourant is null) ErreurAjout = "Ce service n'est pas proposé pour ce vêtement";
+            if (PrixCourant is null) ErreurAjout = "Ce service n'a pas encore de tarif de référence. Définissez un prix dans Tarifs.";
         }
         catch (Exception ex)
         {
@@ -341,13 +384,14 @@ public sealed class DepotViewModel : ViewModelBase, IDisposable
         if (!CanAjouterLigne() || TypeVetementCourant is null || ServiceCourant is null || PrixCourant is null) return;
         var resultat = _brouillon.AjouterLigne(new LigneBrouillon
         {
-            TypeVetementId = TypeVetementCourant.Id, TypeVetementNom = TypeVetementCourant.Nom,
+            TypeVetementId = TypeVetementCourant.Id, TypeVetementNom = TypeVetementAutre ? NomArticlePersonnalise.Trim() : TypeVetementCourant.Nom,
+            LibellePersonnalise = TypeVetementAutre ? NomArticlePersonnalise.Trim() : null,
             ServiceId = ServiceCourant.Id, ServiceNom = ServiceCourant.Nom,
             Quantite = Quantite, PrixUnitaire = PrixCourant.Value, Couleur = VideSiBlanc(Couleur),
             Remarque = VideSiBlanc(RemarqueArticle), Photo = Photo
         });
         if (!resultat.Succes) { ErreurAjout = resultat.Message; return; }
-        TypeVetementCourant = null; ServiceCourant = null; Quantite = 1; Couleur = RemarqueArticle = string.Empty; Photo = null;
+        TypeVetementCourant = null; NomArticlePersonnalise=string.Empty; ServiceCourant = null; Quantite = 1; Couleur = RemarqueArticle = string.Empty; Photo = null;
         Recalculer();
         _revisionFocusType++;
         OnPropertyChanged(nameof(RevisionFocusType));
@@ -403,14 +447,27 @@ public sealed class DepotViewModel : ViewModelBase, IDisposable
             if (!resultat.Succes) { ErreurDepot = resultat.Message; NotificationService.Erreur(resultat.Message); return; }
             _nomClientSucces = _brouillon.ClientNom;
             _telephoneClientSucces = _brouillon.ClientTelephone;
+            _commandeSuccesId = resultat.CommandeId;
+            _consentementWhatsAppSucces = _brouillon.ClientAccepteWhatsApp;
+            var envoyerAutomatiquement = EnvoyerFactureWhatsApp && EstModeApiWhatsApp;
             Resultat = resultat;
             _brouillon.Reinitialiser();
             OnPropertyChanged(nameof(NomClient)); OnPropertyChanged(nameof(TelephoneClient)); OnPropertyChanged(nameof(PointsClient));
             OnPropertyChanged(nameof(TotalSucces)); OnPropertyChanged(nameof(DateSucces));
             NotificationService.Succes("Dépôt enregistré");
+            if (envoyerAutomatiquement) await EnvoyerFactureWhatsAppAsync();
         }
         catch (Exception ex) { Journal.Erreur("Échec inattendu du dépôt", ex); ErreurDepot = "Impossible d'enregistrer le dépôt. Vérifiez la connexion puis réessayez."; NotificationService.Erreur(ErreurDepot); }
         finally { EnvoiEnCours = false; }
+    }
+
+    private async Task EnvoyerFactureWhatsAppAsync()
+    {
+        if (_commandeSuccesId <= 0 || !PeutEnvoyerFactureWhatsApp || FactureWhatsAppEnCours) return;
+        FactureWhatsAppEnCours=true; EtatWhatsApp="Envoi de la facture par WhatsApp…";
+        try { var r=await App.NotificationsClients.EnvoyerFactureAsync(_commandeSuccesId); EtatWhatsApp=r.Message; }
+        catch(Exception ex){Journal.Erreur("Échec d'envoi de facture par WhatsApp",ex);EtatWhatsApp="Échec de l'envoi. Réessayez.";}
+        finally { FactureWhatsAppEnCours=false; }
     }
 
     private async Task ImprimerTicketAsync()

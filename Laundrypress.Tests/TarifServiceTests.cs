@@ -407,19 +407,22 @@ public class TarifServiceTests
         var idInactif = _depot.AjouterService(new Service { Nom = "Repassage", Actif = false });
         var idChemise = _depot.AjouterTypeVetement("Chemise");
         var idCostume = _depot.AjouterTypeVetement("Costume");
+        var idPantalon = _depot.AjouterTypeVetement("Pantalon");
 
         _depot.DefinirPrix(idActif, idChemise, 500m);
+        _depot.DefinirPrix(idActif, idCostume, 700m);
         _depot.DefinirPrix(idInactif, idChemise, 300m);
 
         var service = new TarifService(_depot, () => false);
 
         Assert.Equal(500m, service.ObtenirPrixPourDepot(idActif, idChemise));
         Assert.Null(service.ObtenirPrixPourDepot(idInactif, idChemise));
-        Assert.Null(service.ObtenirPrixPourDepot(idActif, idCostume));
+        Assert.Equal(700m, service.ObtenirPrixPourDepot(idActif, idCostume));
+        Assert.Equal(500m, service.ObtenirPrixPourDepot(idActif,idPantalon));
     }
 
     [Fact]
-    public void ServicesProposesPourType_ExclutInactifsEtServicesSansPrix()
+    public void ServicesProposesPourType_ExposeTousLesServicesActifs()
     {
         var idLavage = _depot.AjouterService(new Service { Nom = "Lavage", Actif = true });
         var idSec = _depot.AjouterService(new Service { Nom = "Nettoyage à sec", Actif = true });
@@ -433,8 +436,9 @@ public class TarifServiceTests
         var service = new TarifService(_depot, () => false);
         var proposes = service.ServicesProposesPourType(idChemise);
 
-        Assert.Single(proposes);
-        Assert.Equal(idLavage, proposes[0].Id);
-        Assert.DoesNotContain(proposes, s => s.Id == idSec || s.Id == idInactif);
+        Assert.Equal(2,proposes.Count);
+        Assert.Contains(proposes,s=>s.Id==idLavage);
+        Assert.Contains(proposes,s=>s.Id==idSec);
+        Assert.DoesNotContain(proposes, s => s.Id == idInactif);
     }
 }

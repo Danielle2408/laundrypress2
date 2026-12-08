@@ -182,6 +182,43 @@ public sealed class CaisseTests
         finally { if (File.Exists(chemin)) File.Delete(chemin); }
     }
 
+    [Fact]
+    public async Task CaisseService_EtVueModele_FiltrentEtExportentLesImpayes()
+    {
+        var aujourdhui = new DateTime(2026, 11, 29, 12, 0, 0);
+        var p1 = Paiement(1, 1500m, ModePaiement.Especes, aujourdhui);
+        p1.NumeroTicket = "PR-20261129-0001"; p1.ClientNom = "Amina"; p1.UtilisateurNom = "Danielle";
+        var p2 = Paiement(2, 2500m, ModePaiement.MobileMoney, aujourdhui);
+        p2.NumeroTicket = "PR-20261129-0002"; p2.ClientNom = "Paul"; p2.UtilisateurNom = "Danielle";
+
+        var filtresMode = Laundrypress.App.ViewModels.CaisseViewModel.FiltrerPaiements([p1, p2], ModePaiement.MobileMoney, null);
+        Assert.Single(filtresMode);
+        Assert.Equal(2, filtresMode[0].Id);
+        Assert.Single(Laundrypress.App.ViewModels.CaisseViewModel.FiltrerPaiements([p1, p2], null, "amina"));
+
+        var c1 = Commande(1, 5000m, 1000m, StatutCommande.Pret, aujourdhui);
+        c1.ClientNom = "Amina"; c1.ClientTelephone = "+237677000111";
+        var c2 = Commande(2, 3000m, 0m, StatutCommande.Recu, aujourdhui.AddDays(1));
+        c2.ClientNom = "Paul"; c2.ClientTelephone = "+237699222333";
+
+        Assert.Single(Laundrypress.App.ViewModels.CaisseViewModel.FiltrerImpayes([c1, c2], "699222"));
+
+        var csvImpayes = ExportCsvHelper.ConstruireImpayes([c1], "FCFA");
+        Assert.Contains("Ticket;Client;Téléphone;Statut;Date prévue;Total;Déjà payé;Reste à payer", csvImpayes);
+        Assert.Contains("PR-20261121-0001;Amina;+237677000111;Prêt;29/11/2026;5000;1000;4000", csvImpayes);
+
+        var depot = new DepotPaiementsFaux { Commandes = [c1, c2] };
+        var service = new CaisseService(depot, new ParametresFaux(), () => true, () => aujourdhui);
+        var chemin = Path.Combine(Path.GetTempPath(), $"impayes-{Guid.NewGuid():N}.csv");
+        try
+        {
+            var export = await service.ExporterImpayesCsvAsync(chemin);
+            Assert.True(export.Succes);
+            Assert.True(File.Exists(chemin));
+        }
+        finally { if (File.Exists(chemin)) File.Delete(chemin); }
+    }
+
     private static PaiementDetail Paiement(int id, decimal montant, ModePaiement mode, DateTime? datePaiement = null) => new()
     {
         Id = id, CommandeId = id, Montant = montant, Mode = mode,

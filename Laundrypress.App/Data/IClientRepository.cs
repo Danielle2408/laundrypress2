@@ -17,6 +17,7 @@ public interface IClientRepository
     Client? ObtenirParTelephone(string telephoneNormalise);
     int Ajouter(Client client);
     void Modifier(Client client);
+    void DefinirConsentementWhatsApp(int clientId, bool accepte) => throw new NotSupportedException();
     void Supprimer(int id);
 
     int CompterCommandes(int clientId);

@@ -75,6 +75,8 @@ public sealed class RetraitViewModel : ViewModelBase
     public ModePaiement Mode { get => _mode; set { if (SetProperty(ref _mode, value)) OnPropertyChanged(nameof(Mode)); } }
     public DetailCommande? Detail { get => _detail; private set { if (SetProperty(ref _detail, value)) NotifierDetail(); } }
     public bool ACommande => Detail is not null;
+    public bool PeutVoirFacture => App.Auth.PeutVoirRecette();
+    public string PlaceholderMontant => $"Montant entier en {App.Parametres.Courants.Devise}";
     public bool EstVide => Detail is null && !Chargement;
     public string ClientNom => Detail?.Commande.ClientNom ?? string.Empty;
     public string ClientTelephone => TelephoneHelper.Formater(Detail?.Commande.ClientTelephone);
@@ -240,7 +242,7 @@ if (resultat.Succes) NotificationService.Succes("Facture enregistrée", "Ouvrir 
     private void NotifierDetail()
     {
         OnPropertyChanged(nameof(Detail));
-        foreach (var nom in new[] { nameof(ACommande), nameof(EstVide), nameof(ClientNom), nameof(ClientTelephone), nameof(TicketAffiche), nameof(TotalTexte), nameof(PayeTexte), nameof(ResteTexte), nameof(Solde), nameof(DateDepotTexte), nameof(DatePrevueTexte), nameof(DateRetraitTexte), nameof(Urgent), nameof(EnRetard), nameof(Evaluation), nameof(TexteRetrait), nameof(PeutEncaisser), nameof(PeutRetirer), nameof(AfficherPaiement), nameof(MontantsRapides), nameof(SoldeRapide), nameof(MoitieRapide), nameof(LibelleSoldeRapide), nameof(LibelleMoitieRapide), nameof(AUnRecu) }) OnPropertyChanged(nom);
+        foreach (var nom in new[] { nameof(ACommande), nameof(EstVide), nameof(PeutVoirFacture), nameof(PlaceholderMontant), nameof(ClientNom), nameof(ClientTelephone), nameof(TicketAffiche), nameof(TotalTexte), nameof(PayeTexte), nameof(ResteTexte), nameof(Solde), nameof(DateDepotTexte), nameof(DatePrevueTexte), nameof(DateRetraitTexte), nameof(Urgent), nameof(EnRetard), nameof(Evaluation), nameof(TexteRetrait), nameof(PeutEncaisser), nameof(PeutRetirer), nameof(AfficherPaiement), nameof(MontantsRapides), nameof(SoldeRapide), nameof(MoitieRapide), nameof(LibelleSoldeRapide), nameof(LibelleMoitieRapide), nameof(AUnRecu) }) OnPropertyChanged(nom);
         RechercherCommand.RaiseCanExecuteChanged(); EncaisserCommand.RaiseCanExecuteChanged(); RetirerCommand.RaiseCanExecuteChanged(); FactureCommand.RaiseCanExecuteChanged();
         ImprimerDernierRecuCommand.RaiseCanExecuteChanged();
     }

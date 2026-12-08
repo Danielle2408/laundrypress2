@@ -1,10 +1,12 @@
 using System.Windows;
+using System.Net.Http;
 using System.Windows.Threading;
 using Laundrypress.App.Data;
 using Laundrypress.App.Helpers;
 using Laundrypress.App.Models;
 using Laundrypress.App.Services;
 using Laundrypress.App.Views;
+using Laundrypress.App.Services.Messagerie;
 
 namespace Laundrypress.App;
 
@@ -99,9 +101,19 @@ public partial class App : Application
         new CommandeRepository(Connexions), Fidelite, UnitesDeTravail, Parametres,
         new ContexteSessionUtilisateur(Auth));
 
-    public static RecuService Recus { get; } = new RecuService(new PaiementRepository(Connexions), Parametres);
+    public static RecuService Recus { get; } = new RecuService(new PaiementRepository(Connexions), Parametres,
+        autorise: () => Auth.PeutVoirRecette());
     public static QrSecretService SecretQr { get; } = new(new ParametreRepository(Connexions));
     public static FactureService Factures { get; } = new(Commandes, Paiements, Parametres, SecretQr, () => Auth.PeutVoirRecette());
+    public static IMessagerieWhatsAppFactory MessagerieWhatsApp { get; } = new MessagerieWhatsAppFactory(Config, new HttpClient(), Parametres);
+    public static NotificationClientService NotificationsClients { get; } = new(
+        new NotificationRepository(Connexions), new ClientRepository(Connexions),
+        Factures, Parametres, MessagerieWhatsApp,
+        () => Auth.PeutAcceder(Ecrans.Retrait) || Auth.PeutAcceder(Ecrans.Rappels),
+        () => Session.UtilisateurCourant?.Id,
+        obtenirDetail: Commandes.ObtenirDetailAsync,
+        genererPdf: Factures.GenererPdfAsync,
+        configuration: Config.ObtenirWhatsApp);
 
     public static CaisseService Caisse { get; } = new CaisseService(
         new PaiementRepository(Connexions), Parametres, () => Auth.PeutAcceder(Ecrans.Caisse));

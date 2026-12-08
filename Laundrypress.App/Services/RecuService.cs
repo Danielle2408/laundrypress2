@@ -13,12 +13,14 @@ public sealed class RecuService
     private readonly IPaiementRepository _depot;
     private readonly IParametresService _parametres;
     private readonly Func<int, Task<ResultatOperation<DetailCommande?>>> _chargerCommande;
+    private readonly Func<bool> _autorise;
     public RecuService(IPaiementRepository depot, IParametresService parametres,
-        Func<int, Task<ResultatOperation<DetailCommande?>>>? chargerCommande = null)
+        Func<int, Task<ResultatOperation<DetailCommande?>>>? chargerCommande = null, Func<bool>? autorise = null)
     {
         _depot = depot ?? throw new ArgumentNullException(nameof(depot));
         _parametres = parametres ?? throw new ArgumentNullException(nameof(parametres));
         _chargerCommande = chargerCommande ?? (id => App.Commandes.ObtenirDetailAsync(id));
+        _autorise = autorise ?? (() => App.Auth.PeutVoirRecette());
     }
 
     public static RecuModele ConstruireModele(PaiementDetail paiement, IReadOnlyList<Paiement> tousLesPaiementsDeLaCommande,
@@ -74,6 +76,7 @@ public sealed class RecuService
     {
         try
         {
+            if (!_autorise()) return new(false, "Accès refusé");
             var paiement = await Task.Run(() => _depot.ObtenirParId(paiementId));
             if (paiement is null) return new(false, "Paiement introuvable");
             var tous = await Task.Run(() => _depot.ObtenirParCommande(paiement.CommandeId));

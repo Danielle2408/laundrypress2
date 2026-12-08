@@ -9,5 +9,7 @@ public record ParametresConnexion(
     int Port = 5432,
     string Base = "laundrypress_db",
     string Utilisateur = "laundrypress_user",
-    string MotDePasse = ""
-);
+    string MotDePasse = "")
+{
+    public override string ToString() => $"ParametresConnexion {{ Hote = {Hote}, Port = {Port}, Base = {Base}, Utilisateur = {Utilisateur}, MotDePasse = [masqué] }}";
+}

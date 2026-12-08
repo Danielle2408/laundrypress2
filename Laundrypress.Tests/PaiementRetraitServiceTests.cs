@@ -141,6 +141,21 @@ public sealed class PaiementRetraitServiceTests
         Assert.Equal("Format de ticket invalide (exemple : PR-20261128-0003)", (await service.ObtenirPourRetraitAsync("abc")).Message);
     }
 
+    [Theory]
+    [InlineData(0, 1000, false, "supérieur à zéro")]
+    [InlineData(-50, 1000, false, "supérieur à zéro")]
+    [InlineData(100.5, 1000, false, "entier")]
+    [InlineData(1500, 1000, false, "dépasse le reste")]
+    [InlineData(1000, 1000, true, "")]
+    public void PaiementService_ValiderMontant_RespecteLesBornes(decimal montant, decimal reste, bool succes, string fragment)
+    {
+        var commandes = new DepotCommandes(new Commande { Id = 1 });
+        var service = new PaiementService(new DepotPaiements(commandes), commandes, new ParametresTests(), new ContexteTests(), () => true);
+        var resultat = service.ValiderMontant(montant, reste);
+        Assert.Equal(succes, resultat.Succes);
+        if (!string.IsNullOrEmpty(fragment)) Assert.Contains(fragment, resultat.Message);
+    }
+
     private sealed class ParametresTests : IParametresService
     {
         public ParametresPressing Courants { get; } = new();

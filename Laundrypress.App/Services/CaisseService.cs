@@ -93,6 +93,23 @@ public sealed class CaisseService
         }
     }
 
+    public async Task<ResultatOperation> ExporterImpayesCsvAsync(string chemin)
+    {
+        var resultat = await ObtenirImpayesAsync();
+        if (!resultat.Succes || resultat.Valeur is null) return new(false, resultat.Message);
+        try
+        {
+            var contenu = ExportCsvHelper.ConstruireImpayes(resultat.Valeur.Commandes, _parametres.Courants.Devise);
+            await Task.Run(() => ExportCsvHelper.Ecrire(chemin, contenu));
+            return new(true, "Export CSV des impayés enregistré");
+        }
+        catch (Exception ex)
+        {
+            Journal.Erreur("Impossible d'écrire l'export des impayés de caisse", ex);
+            return new(false, MessageEcriture);
+        }
+    }
+
     private bool Autorise()
     {
         try { return _autorisation(); }

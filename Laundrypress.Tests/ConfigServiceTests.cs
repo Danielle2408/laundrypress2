@@ -72,6 +72,31 @@ public class ConfigServiceTests : IDisposable
     }
 
     [Fact]
+    public void WhatsApp_EnregistreEtRelitLaSectionSansModifierLaConnexion()
+    {
+        var chemin=CheminTemp("settings-local.json");
+        File.WriteAllText(chemin,"{\"BaseDeDonnees\":{\"Hote\":\"serveur-test\",\"Port\":5433,\"Base\":\"db-test\",\"Utilisateur\":\"test\",\"MotDePasse\":\"valeur-fictive\"}}");
+        var service=new ConfigService(chemin);
+        var resultat=service.EnregistrerWhatsApp(new ConfigurationWhatsApp{Mode=ModeWhatsApp.Api,IdNumero="123",Jeton="jeton-fictif",VersionApi="v27.0",ModelePret="mon_modele_pret"});
+        Assert.True(resultat.Succes);
+        Assert.Equal(ModeWhatsApp.Api,service.ObtenirWhatsApp().Mode);
+        Assert.Equal("jeton-fictif",service.ObtenirWhatsApp().Jeton);
+        Assert.Equal("serveur-test",service.Obtenir().Hote);
+        Assert.Equal("v27.0",service.ObtenirWhatsApp().VersionApi);
+        Assert.Equal("mon_modele_pret",service.ObtenirWhatsApp().ModelePret);
+        Assert.DoesNotContain("jeton-fictif",service.ObtenirWhatsApp().ToString());
+    }
+
+    [Fact]
+    public void WhatsApp_SectionAbsenteOuJsonInvalide_UtiliseLeModeLien()
+    {
+        var chemin=CheminTemp("absent.json"); var service=new ConfigService(chemin);
+        Assert.Equal(ModeWhatsApp.Lien,service.ObtenirWhatsApp().Mode);
+        File.WriteAllText(chemin,"{ invalide }");
+        Assert.Equal(ModeWhatsApp.Lien,service.ObtenirWhatsApp().Mode);
+    }
+
+    [Fact]
     public void Enregistrer_PortZero_LeveArgumentException()
     {
         var service = new ConfigService(CheminTemp());

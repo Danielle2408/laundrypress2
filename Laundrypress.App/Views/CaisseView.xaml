@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:controls="clr-namespace:Laundrypress.App.Controls"
              xmlns:helpers="clr-namespace:Laundrypress.App.Helpers"
+             xmlns:models="clr-namespace:Laundrypress.App.Models"
              x:Name="Racine">
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="BoolVersVisibilite"/>
@@ -17,6 +18,11 @@
         <helpers:ModePaiementIconeConverter x:Key="ModePaiementIcone"/>
         <helpers:TelephoneAfficheConverter x:Key="TelephoneAffiche"/>
         <helpers:RetardVersPinceauConverter x:Key="RetardVersPinceau"/>
+        <Style x:Key="BoutonFiltreMode" TargetType="Button" BasedOn="{StaticResource BoutonSecondaire}">
+            <Setter Property="Padding" Value="12,6"/>
+            <Setter Property="MinHeight" Value="36"/>
+            <Setter Property="Margin" Value="0,0,6,0"/>
+        </Style>
     </UserControl.Resources>
     <Grid x:Name="ConteneurPrincipal" Margin="0,0,0,4">
         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
@@ -74,9 +80,29 @@
         <TabControl Grid.Row="2" SelectedIndex="{Binding OngletSelectionne, Mode=TwoWay}">
             <TabItem Header="Paiements du jour">
                 <Grid Margin="8,12,8,4">
-                    <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                    <Border Grid.Row="0" Style="{StaticResource StyleCarte}" Padding="0" Visibility="{Binding AucunPaiement, Converter={StaticResource InverseBoolVersVisibilite}}">
-                        <DataGrid ItemsSource="{Binding PaiementsJour}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"
+                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                    <DockPanel Grid.Row="0" Margin="0,0,0,10" LastChildFill="True">
+                        <WrapPanel DockPanel.Dock="Right" VerticalAlignment="Bottom" Margin="12,0,0,0">
+                            <Button Content="Tous" Command="{Binding FiltrerModeCommand}">
+                                <Button.Style><Style TargetType="Button" BasedOn="{StaticResource BoutonFiltreMode}"><Style.Triggers><DataTrigger Binding="{Binding FiltreTous}" Value="True"><Setter Property="Background" Value="{StaticResource BrossePrimaireClair}"/><Setter Property="BorderBrush" Value="{StaticResource BrosseAccentSurvol}"/><Setter Property="FontWeight" Value="SemiBold"/></DataTrigger></Style.Triggers></Style></Button.Style>
+                            </Button>
+                            <Button Content="Espèces" Command="{Binding FiltrerModeCommand}" CommandParameter="{x:Static models:ModePaiement.Especes}">
+                                <Button.Style><Style TargetType="Button" BasedOn="{StaticResource BoutonFiltreMode}"><Style.Triggers><DataTrigger Binding="{Binding FiltreEspeces}" Value="True"><Setter Property="Background" Value="{StaticResource BrossePrimaireClair}"/><Setter Property="BorderBrush" Value="{StaticResource BrosseAccentSurvol}"/><Setter Property="FontWeight" Value="SemiBold"/></DataTrigger></Style.Triggers></Style></Button.Style>
+                            </Button>
+                            <Button Content="Mobile Money" Command="{Binding FiltrerModeCommand}" CommandParameter="{x:Static models:ModePaiement.MobileMoney}">
+                                <Button.Style><Style TargetType="Button" BasedOn="{StaticResource BoutonFiltreMode}"><Style.Triggers><DataTrigger Binding="{Binding FiltreMobileMoney}" Value="True"><Setter Property="Background" Value="{StaticResource BrossePrimaireClair}"/><Setter Property="BorderBrush" Value="{StaticResource BrosseAccentSurvol}"/><Setter Property="FontWeight" Value="SemiBold"/></DataTrigger></Style.Triggers></Style></Button.Style>
+                            </Button>
+                            <Button Content="Carte" Command="{Binding FiltrerModeCommand}" CommandParameter="{x:Static models:ModePaiement.Carte}">
+                                <Button.Style><Style TargetType="Button" BasedOn="{StaticResource BoutonFiltreMode}"><Style.Triggers><DataTrigger Binding="{Binding FiltreCarte}" Value="True"><Setter Property="Background" Value="{StaticResource BrossePrimaireClair}"/><Setter Property="BorderBrush" Value="{StaticResource BrosseAccentSurvol}"/><Setter Property="FontWeight" Value="SemiBold"/></DataTrigger></Style.Triggers></Style></Button.Style>
+                            </Button>
+                            <Button Style="{StaticResource BoutonLien}" Content="Réinitialiser" Command="{Binding ReinitialiserFiltresCommand}"
+                                    Visibility="{Binding FiltreActif, Converter={StaticResource BoolVersVisibilite}}"/>
+                        </WrapPanel>
+                        <controls:ChampTexte Libelle="Filtrer" Placeholder="Ticket, client ou caissier"
+                                             Texte="{Binding TexteRecherche, UpdateSourceTrigger=PropertyChanged}" LongueurMaximale="50"/>
+                    </DockPanel>
+                    <Border Grid.Row="1" Style="{StaticResource StyleCarte}" Padding="0" Visibility="{Binding AucunPaiementAffiche, Converter={StaticResource InverseBoolVersVisibilite}}">
+                        <DataGrid ItemsSource="{Binding PaiementsAffiches}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"
                                   CanUserDeleteRows="False" CanUserSortColumns="False" CanUserResizeRows="False"
                                   HeadersVisibility="Column" RowHeaderWidth="0" SelectionUnit="FullRow">
                             <DataGrid.Columns>
@@ -98,22 +124,26 @@
                             </DataGrid.Columns>
                         </DataGrid>
                     </Border>
-                    <controls:EtatVide Grid.Row="0" Icone="{StaticResource IconeCaisse}" Titre="Aucun paiement" Message="{Binding MessagePaiementsVides}"
-                                       Visibility="{Binding PaiementsJour.Count, Converter={StaticResource ZeroVersVisibilite}}"/>
-                    <TextBlock Grid.Row="1" Style="{StaticResource StyleLegende}" Text="{Binding NombrePaiementsTexte, Mode=OneWay}" Margin="4,8,0,0"/>
+                    <controls:EtatVide Grid.Row="1" Icone="{StaticResource IconeCaisse}" Titre="Aucun paiement" Message="{Binding MessagePaiementsAffichesVides}"
+                                       Visibility="{Binding PaiementsAffiches.Count, Converter={StaticResource ZeroVersVisibilite}}"/>
+                    <TextBlock Grid.Row="2" Style="{StaticResource StyleLegende}" Text="{Binding NombrePaiementsTexte, Mode=OneWay}" Margin="4,8,0,0"/>
                 </Grid>
             </TabItem>
             <TabItem Header="Impayés">
                 <Grid Margin="8,12,8,4">
-                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                     <Border Grid.Row="0" Style="{StaticResource StyleCarte}" Padding="14" Margin="0,0,0,10">
-                        <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                        <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                             <StackPanel Margin="0,0,22,0"><TextBlock Style="{StaticResource StyleLegende}" Text="TOTAL IMPAYÉ"/><controls:CompteurAnime Valeur="{Binding Impayes.TotalImpaye, Mode=OneWay}" Devise="{Binding Devise, Mode=OneWay}" TailleTexte="24" Foreground="{StaticResource BrosseTexteDangerAccessible}"/></StackPanel>
                             <StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock Style="{StaticResource StyleCorps}" FontWeight="SemiBold" Text="{Binding NombreImpayesTexte, Mode=OneWay}"/><TextBlock Style="{StaticResource StyleLegende}" Text="Les règlements reçus actualisent ce total automatiquement."/></StackPanel>
+                            <Button Grid.Column="2" Style="{StaticResource BoutonSecondaire}" Content="Exporter impayés (CSV)" Command="{Binding ExporterImpayesCommand}"
+                                    IsEnabled="{Binding AucunImpayes, Converter={StaticResource InverseBool}}" VerticalAlignment="Center"/>
                         </Grid>
                     </Border>
-                    <Border Grid.Row="1" Style="{StaticResource StyleCarte}" Padding="0" Visibility="{Binding AucunImpayes, Converter={StaticResource InverseBoolVersVisibilite}}">
-                        <DataGrid ItemsSource="{Binding CommandesImpayees}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"
+                    <controls:ChampTexte Grid.Row="1" Libelle="Filtrer les impayés" Placeholder="Ticket, client ou téléphone"
+                                         Texte="{Binding TexteRecherche, UpdateSourceTrigger=PropertyChanged}" LongueurMaximale="50" Margin="0,0,0,10"/>
+                    <Border Grid.Row="2" Style="{StaticResource StyleCarte}" Padding="0" Visibility="{Binding AucunImpayesAffiche, Converter={StaticResource InverseBoolVersVisibilite}}">
+                        <DataGrid ItemsSource="{Binding ImpayesAffiches}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"
                                   CanUserDeleteRows="False" CanUserSortColumns="False" CanUserResizeRows="False"
                                   HeadersVisibility="Column" RowHeaderWidth="0" SelectionUnit="FullRow">
                             <DataGrid.Columns>
@@ -138,9 +168,9 @@
                             </DataGrid.Columns>
                         </DataGrid>
                     </Border>
-                    <controls:EtatVide Grid.Row="1" Icone="{StaticResource IconeSucces}" Titre="Aucun impayé" Message="Toutes les commandes sont réglées."
-                                       Visibility="{Binding Impayes.NombreCommandes, Converter={StaticResource ZeroVersVisibilite}}"/>
-                    <TextBlock Grid.Row="2" Style="{StaticResource StyleLegende}" Text="{Binding Impayes.NombreCommandes, StringFormat={}{0} commande(s) impayée(s), Mode=OneWay}" Margin="4,8,0,0"/>
+                    <controls:EtatVide Grid.Row="2" Icone="{StaticResource IconeSucces}" Titre="Aucun impayé" Message="{Binding MessageImpayesAffichesVides}"
+                                       Visibility="{Binding ImpayesAffiches.Count, Converter={StaticResource ZeroVersVisibilite}}"/>
+                    <TextBlock Grid.Row="3" Style="{StaticResource StyleLegende}" Text="{Binding Impayes.NombreCommandes, StringFormat={}{0} commande(s) impayée(s), Mode=OneWay}" Margin="4,8,0,0"/>
                 </Grid>
             </TabItem>
         </TabControl>

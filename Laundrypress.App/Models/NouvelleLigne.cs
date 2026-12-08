@@ -8,6 +8,7 @@ public class NouvelleLigne
     public int TypeVetementId { get; set; }
     public int ServiceId { get; set; }
     public int Quantite { get; set; }
+    public string? LibellePersonnalise { get; set; }
     public string? Couleur { get; set; }
     public string? Remarque { get; set; }
     public byte[]? Photo { get; set; }

@@ -207,7 +207,8 @@ public class AuthService
                 or Ecrans.Depot
                 or Ecrans.Retrait
                 or Ecrans.Caisse
-                or Ecrans.Clients,
+                or Ecrans.Clients
+                or Ecrans.Rappels,
 
             RoleUtilisateur.Operateur => nomEcran is Ecrans.Dashboard
                 or Ecrans.Commandes
