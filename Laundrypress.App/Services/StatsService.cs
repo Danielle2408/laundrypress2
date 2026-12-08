@@ -46,8 +46,14 @@ public sealed class StatsService
     }
     public Task<ResultatOperation> ExporterRecettesCsvAsync(StatsPeriode stats,string chemin)
     {
+        if (!_autorise()) return Task.FromResult(new ResultatOperation(false,"Accès refusé"));
+        if (stats is null) return Task.FromResult(new ResultatOperation(false,"Aucune statistique à exporter."));
+        if (string.IsNullOrWhiteSpace(chemin)) return Task.FromResult(new ResultatOperation(false,"Choisissez un emplacement pour le fichier CSV."));
         try
         {
+            if (stats.Periode.Debut.Date >= stats.Periode.FinExclue.Date
+                || (stats.Periode.FinExclue.Date - stats.Periode.Debut.Date).TotalDays > 366)
+                return Task.FromResult(new ResultatOperation(false,"La période des statistiques n'est pas valide."));
             var contenu="Date;Recette;Paiements\r\n"+string.Join("\r\n",stats.Recettes.Select(r=>$"{r.Jour:dd/MM/yyyy};{r.Montant.ToString("0",CultureInfo.InvariantCulture)};{r.NombrePaiements}"));
             ExportCsvHelper.Ecrire(chemin,contenu);return Task.FromResult(new ResultatOperation(true,"Export CSV enregistré."));
         }

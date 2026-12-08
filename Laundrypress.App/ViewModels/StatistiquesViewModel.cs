@@ -19,7 +19,7 @@ public sealed class StatistiquesViewModel : ViewModelBase
     public StatistiquesViewModel(StatsService? service=null,Func<bool>? autorise=null,Func<DateTime>? horloge=null)
     {
         _service=service??App.Stats;_autorise=autorise??(()=>App.Auth.PeutAcceder(Ecrans.Statistiques));_horloge=horloge??(()=>DateTime.Now);
-        ActualiserCommand=new RelayCommand(()=>_=ChargerAsync());ExporterCommand=new RelayCommand(()=>_=ExporterAsync(),()=>_stats is not null);
+        ActualiserCommand=new RelayCommand(()=>_=ChargerAsync());ExporterCommand=new RelayCommand(()=>_=ExporterAsync(),()=>_stats is not null&&_autorise()&&!EstOccupe);
         Debut=_horloge().Date.AddDays(-6);Fin=_horloge().Date;
     }
     public DateTime Debut{get;set;}public DateTime Fin{get;set;}
@@ -47,7 +47,7 @@ public sealed class StatistiquesViewModel : ViewModelBase
             if(!resultat.Succes||resultat.Valeur is null){Erreur=resultat.Message;return;}
             _stats=resultat.Valeur;RemplirAffichages(_stats);OnPropertyChanged(nameof(Resume));EstCharge=true;ExporterCommand.RaiseCanExecuteChanged();
         }
-        finally{if(version==_generation)EstOccupe=false;}
+        finally{if(version==_generation){EstOccupe=false;ExporterCommand.RaiseCanExecuteChanged();}}
     }
     private void RemplirAffichages(StatsPeriode s)
     {

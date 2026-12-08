@@ -99,7 +99,8 @@ public partial class App : Application
         new CommandeRepository(Connexions), Fidelite, UnitesDeTravail, Parametres,
         new ContexteSessionUtilisateur(Auth));
 
-    public static RecuService Recus { get; } = new RecuService(new PaiementRepository(Connexions), Parametres);
+    public static RecuService Recus { get; } = new RecuService(new PaiementRepository(Connexions), Parametres,
+        autorise: () => Auth.PeutVoirRecette());
     public static QrSecretService SecretQr { get; } = new(new ParametreRepository(Connexions));
     public static FactureService Factures { get; } = new(Commandes, Paiements, Parametres, SecretQr, () => Auth.PeutVoirRecette());
 

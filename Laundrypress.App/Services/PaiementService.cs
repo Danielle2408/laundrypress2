@@ -61,7 +61,11 @@ public sealed class PaiementService
 
     public async Task<ResultatOperation<List<PaiementDetail>>> ObtenirPaiementsAsync(int commandeId)
     {
-        try { return new(true, string.Empty, await Task.Run(() => _paiements.ObtenirParCommande(commandeId))); }
+        try
+        {
+            if (!_autorisation()) return new(false, "Accès refusé", []);
+            return new(true, string.Empty, await Task.Run(() => _paiements.ObtenirParCommande(commandeId)));
+        }
         catch (Exception ex) { Journal.Erreur($"Impossible de charger les paiements de la commande #{commandeId}", ex); return new(false, MessageBase, []); }
     }
 
@@ -69,6 +73,7 @@ public sealed class PaiementService
     {
         try
         {
+            if (!_autorisation()) return new(false, "Accès refusé", null);
             var paiement = await Task.Run(() => _paiements.ObtenirParId(paiementId));
             return paiement is null ? new(false, "Paiement introuvable", null) : new(true, string.Empty, paiement);
         }
@@ -77,13 +82,21 @@ public sealed class PaiementService
 
     public async Task<ResultatOperation<List<PaiementDetail>>> ObtenirParJourAsync(DateTime jour)
     {
-        try { return new(true, string.Empty, await Task.Run(() => _paiements.ObtenirParJour(jour))); }
+        try
+        {
+            if (!_autorisation()) return new(false, "Accès refusé", []);
+            return new(true, string.Empty, await Task.Run(() => _paiements.ObtenirParJour(jour)));
+        }
         catch (Exception ex) { Journal.Erreur($"Impossible de charger les paiements du {jour:yyyy-MM-dd}", ex); return new(false, MessageBase, []); }
     }
 
     public async Task<ResultatOperation<List<CommandeListeItem>>> ObtenirCommandesImpayeesAsync()
     {
-        try { return new(true, string.Empty, await Task.Run(_paiements.ObtenirCommandesImpayees)); }
+        try
+        {
+            if (!_autorisation()) return new(false, "Accès refusé", []);
+            return new(true, string.Empty, await Task.Run(_paiements.ObtenirCommandesImpayees));
+        }
         catch (Exception ex) { Journal.Erreur("Impossible de charger les commandes impayées", ex); return new(false, MessageBase, []); }
     }
 }
