@@ -61,6 +61,14 @@ public sealed class IncidentsViewModel : ViewModelBase
         {
             if (p is CommandeAbandonnee commande) NavigationService.Naviguer(Ecrans.Commandes, commande.NumeroTicket);
         });
+        EnvoyerRappelAbandonCommand = new RelayCommand(async p =>
+        {
+            if (p is not CommandeAbandonnee commande || !PeutResoudre) return;
+            EnvoiEnCours=true;
+            try { var r=await App.NotificationsClients.EnvoyerRappelAsync(commande.Id); if(r.Succes) NotificationService.Succes(r.Message); else NotificationService.Erreur(r.Message); await ActualiserAsync(); }
+            catch(Exception ex){Journal.Erreur("Envoi de rappel depuis les incidents impossible",ex);NotificationService.Erreur(ErreurBaseHelper.Message(ex));}
+            finally{EnvoiEnCours=false;}
+        },p=>p is CommandeAbandonnee && PeutResoudre && !EnvoiEnCours);
         _ = ChargerAsync();
     }
 
@@ -79,6 +87,7 @@ public sealed class IncidentsViewModel : ViewModelBase
     public RelayCommand ChoisirFiltreCommand { get; }
     public RelayCommand OuvrirDepuisAbandonCommand { get; }
     public RelayCommand AllerCommandeAbandonCommand { get; }
+    public RelayCommand EnvoyerRappelAbandonCommand { get; }
 
     public bool EstAutorise { get => _estAutorise; private set => SetProperty(ref _estAutorise, value); }
     public bool ChargementInitial { get => _chargementInitial; private set => SetProperty(ref _chargementInitial, value); }

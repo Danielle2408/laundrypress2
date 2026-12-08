@@ -7,7 +7,7 @@ namespace Laundrypress.App.Services;
 /// <summary>Valide les opérations incident et transforme les erreurs de dépôt en résultats écran.</summary>
 public sealed class IncidentService
 {
-    private const string MessageBase = "Base de données injoignable. Vérifiez la connexion au serveur.";
+    private const string MessageBase = "Une erreur est survenue lors de l’accès aux données. Consultez le journal pour le détail.";
     private readonly IIncidentRepository _incidents;
     private readonly ICommandeRepository _commandes;
     private readonly IParametresService _parametres;
@@ -86,7 +86,7 @@ public sealed class IncidentService
     }
 
     public Task<ResultatOperation<List<IncidentDetail>>> ObtenirTousAsync(bool seulementOuverts, string? texte) =>
-        LireAsync("Impossible de charger les incidents", () => _incidents.ObtenirTous(seulementOuverts, texte));
+        LireAsync("Impossible de charger les incidents", () => _incidents.ObtenirTous(seulementOuverts, TicketHelper.Normaliser(texte) ?? texte));
 
     public Task<ResultatOperation<IncidentDetail?>> ObtenirDetailAsync(int id) =>
         LireAsync("Impossible de charger le détail de l'incident", () => _incidents.ObtenirParId(id));

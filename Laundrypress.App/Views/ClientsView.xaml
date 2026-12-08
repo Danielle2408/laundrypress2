@@ -423,6 +423,10 @@
                                                                  MessageErreur="{Binding ErreurAdresse}"
                                                                  Margin="0,0,0,16" />
 
+                                            <CheckBox Content="Accepte de recevoir des messages WhatsApp (factures et rappels)"
+                                                      IsChecked="{Binding AccepteWhatsApp, Mode=TwoWay}"
+                                                      Margin="0,0,0,16" />
+
                                             <!-- Erreur technique / autorisation éventuelle -->
                                             <Border Background="{StaticResource BrosseDangerClair}"
                                                     BorderBrush="{StaticResource BrosseDanger}"
