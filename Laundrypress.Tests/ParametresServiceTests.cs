@@ -121,7 +121,7 @@ public class ParametresServiceTests : IDisposable
         var resultat = await service.RechargerAsync();
 
         Assert.True(resultat.Succes);
-        Assert.Equal("laundrypress", service.Courants.NomPressing);
+        Assert.Equal("Laundrypress", service.Courants.NomPressing);
         Assert.Equal(3, service.Courants.DelaiStandardJours);
         Assert.Equal(1, service.Courants.DelaiUrgenceJours);
         Assert.Equal(30, service.Courants.SupplementUrgencePourcent);
@@ -202,7 +202,7 @@ public class ParametresServiceTests : IDisposable
 
         Assert.False(resultat.Succes);
         // Les valeurs par défaut initiales sont conservées
-        Assert.Equal("laundrypress", service.Courants.NomPressing);
+        Assert.Equal("Laundrypress", service.Courants.NomPressing);
     }
 
     // ==================== ENREGISTRER ASYNC ====================
@@ -295,7 +295,7 @@ public class ParametresServiceTests : IDisposable
         var service = new ParametresService(depot, CreerAuthAdmin());
 
         await service.RechargerAsync();
-        Assert.Equal("laundrypress", service.Courants.NomPressing);
+        Assert.Equal("Laundrypress", service.Courants.NomPressing);
 
         // Simule un changement fait ailleurs (autre instance ou pgAdmin)
         depot.Inserer(ClesParametres.NomPressing, "Modifié ailleurs");
