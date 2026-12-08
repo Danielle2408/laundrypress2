@@ -9,7 +9,7 @@ namespace Laundrypress.App.Models;
 /// </summary>
 public partial class ParametresPressing
 {
-    public string NomPressing { get; set; } = "laundrypress";
+    public string NomPressing { get; set; } = "Laundrypress";
     public string Adresse { get; set; } = "Yaoundé, Cameroun";
     public string Telephone { get; set; } = "+237 600 000 000";
     public string Devise { get; set; } = "FCFA";

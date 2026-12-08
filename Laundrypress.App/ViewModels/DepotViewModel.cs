@@ -356,7 +356,7 @@ public sealed class DepotViewModel : ViewModelBase, IDisposable
             var prix = await Task.Run(() => App.Tarifs.ObtenirPrixPourDepot(serviceId, typeId));
             if (sequence != _sequenceTarif) return;
             PrixCourant = prix;
-            if (PrixCourant is null) ErreurAjout = "Ce service n'a pas encore de tarif de référence. Définissez un prix dans Tarifs.";
+            if (PrixCourant is null) ErreurAjout = "Ce service n'est pas proposé pour ce vêtement";
         }
         catch (Exception ex)
         {
