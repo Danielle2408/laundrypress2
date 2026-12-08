@@ -1,0 +1,49 @@
+<Window x:Class="Laundrypress.App.Views.ScanQrWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:Laundrypress.App.Controls"
+        Title="Scanner une facture" Width="720" Height="620" WindowStartupLocation="CenterOwner"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent" ResizeMode="NoResize"
+        Icon="/Laundrypress.App;component/Resources/app.ico"
+        AutomationProperties.Name="Scanner une facture">
+    <Border Background="{StaticResource BrosseCarte}" CornerRadius="16" Padding="24"
+            BorderBrush="{StaticResource BrosseBordure}" BorderThickness="1">
+        <Grid>
+            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+            <DockPanel Grid.Row="0">
+                <controls:LogoLP Taille="36" Margin="0,0,12,0"/>
+                <TextBlock Text="Scanner une facture" Style="{StaticResource StyleTitre}" VerticalAlignment="Center"/>
+                <Button DockPanel.Dock="Right" Content="×" Style="{StaticResource BoutonLien}" Click="Fermer_Click"
+                        AutomationProperties.Name="Fermer le scanner"/>
+            </DockPanel>
+            <TextBlock Grid.Row="1" Text="Présentez le QR code devant la caméra" Style="{StaticResource StyleLegende}" Margin="0,12,0,16"/>
+            <Border Grid.Row="2" Background="{StaticResource BrosseMenuFond}" CornerRadius="12" ClipToBounds="True">
+                <Grid>
+                    <Image Source="{Binding Image, Mode=OneWay}" Stretch="Uniform" AutomationProperties.Name="Aperçu de la caméra"/>
+                    <Border Width="260" Height="260" CornerRadius="12" IsHitTestVisible="False">
+                        <Border.Style><Style TargetType="Border"><Setter Property="BorderBrush" Value="{StaticResource BrossePrimaire}"/><Setter Property="BorderThickness" Value="3"/><Style.Triggers><DataTrigger Binding="{Binding EstValide}" Value="True"><Setter Property="BorderBrush" Value="{StaticResource BrosseSucces}"/></DataTrigger></Style.Triggers></Style></Border.Style>
+                        <Grid ClipToBounds="True">
+                            <Border Height="2" Background="{StaticResource BrossePrimaire}" VerticalAlignment="Top" RenderTransformOrigin=".5,.5"><Border.RenderTransform><TranslateTransform/></Border.RenderTransform><Border.Triggers><EventTrigger RoutedEvent="Loaded"><BeginStoryboard><Storyboard RepeatBehavior="Forever"><DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.Y)" From="-120" To="120" Duration="0:0:2"/></Storyboard></BeginStoryboard></EventTrigger></Border.Triggers></Border>
+                            <Canvas Width="260" Height="260" IsHitTestVisible="False">
+                                <Path Data="M2,30 V2 H30" Stroke="{StaticResource BrossePrimaire}" StrokeThickness="4" StrokeStartLineCap="Round" StrokeLineJoin="Round"/>
+                                <Path Data="M2,30 V2 H30" Canvas.Left="230" RenderTransformOrigin=".5,.5" Stroke="{StaticResource BrossePrimaire}" StrokeThickness="4" StrokeStartLineCap="Round" StrokeLineJoin="Round"><Path.RenderTransform><RotateTransform Angle="90"/></Path.RenderTransform></Path>
+                                <Path Data="M2,30 V2 H30" Canvas.Left="230" Canvas.Top="230" RenderTransformOrigin=".5,.5" Stroke="{StaticResource BrossePrimaire}" StrokeThickness="4" StrokeStartLineCap="Round" StrokeLineJoin="Round"><Path.RenderTransform><RotateTransform Angle="180"/></Path.RenderTransform></Path>
+                                <Path Data="M2,30 V2 H30" Canvas.Top="230" RenderTransformOrigin=".5,.5" Stroke="{StaticResource BrossePrimaire}" StrokeThickness="4" StrokeStartLineCap="Round" StrokeLineJoin="Round"><Path.RenderTransform><RotateTransform Angle="270"/></Path.RenderTransform></Path>
+                            </Canvas>
+                        </Grid>
+                    </Border>
+                </Grid>
+            </Border>
+            <TextBlock Grid.Row="3" Text="{Binding Etat, Mode=OneWay}" Style="{StaticResource StyleCorps}" Margin="0,14,0,8"
+                       AutomationProperties.LiveSetting="Polite"/>
+            <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right">
+                <TextBlock Text="Caméra :" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                <ComboBox ItemsSource="{Binding Cameras}" SelectedItem="{Binding CameraIndex, Mode=OneWay}" Width="90"
+                          SelectionChanged="Camera_SelectionChanged" AutomationProperties.Name="Choisir la caméra"/>
+                <Button Style="{StaticResource BoutonSecondaire}" Content="Importer une image" Click="Importer_Click" Margin="12,0,8,0"
+                        AutomationProperties.Name="Importer une image contenant une facture"/>
+                <Button Style="{StaticResource BoutonSecondaire}" Content="Fermer" Click="Fermer_Click" IsCancel="True"/>
+            </StackPanel>
+        </Grid>
+    </Border>
+</Window>
