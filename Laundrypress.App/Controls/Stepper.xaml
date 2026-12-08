@@ -1,0 +1,17 @@
+<UserControl x:Class="Laundrypress.App.Controls.Stepper"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             MinWidth="156">
+    <UserControl.Resources>
+        <Style x:Key="StyleBoutonRepeteur" TargetType="RepeatButton">
+            <Setter Property="Width" Value="38"/><Setter Property="Height" Value="38"/><Setter Property="Foreground" Value="{StaticResource BrosseTexte}"/><Setter Property="Background" Value="Transparent"/><Setter Property="BorderBrush" Value="{StaticResource BrosseBordure}"/><Setter Property="BorderThickness" Value="1"/><Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="RepeatButton"><Border x:Name="Fond" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="19"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Fond" Property="Background" Value="{StaticResource BrosseFondSurvol}"/><Setter TargetName="Fond" Property="BorderBrush" Value="{StaticResource BrosseAccentSurvol}"/></Trigger><Trigger Property="IsPressed" Value="True"><Setter TargetName="Fond" Property="Background" Value="{StaticResource BrossePrimaireClair}"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter TargetName="Fond" Property="BorderBrush" Value="{StaticResource BrosseTexteDiscretAccessible}"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
+        </Style>
+    </UserControl.Resources>
+    <Grid>
+        <Grid.ColumnDefinitions><ColumnDefinition Width="40"/><ColumnDefinition Width="*"/><ColumnDefinition Width="40"/></Grid.ColumnDefinitions>
+        <RepeatButton Grid.Column="0" Style="{StaticResource StyleBoutonRepeteur}" Content="−" Delay="350" Interval="80" Click="Diminuer_Click"/>
+        <TextBox x:Name="ChampValeur" Grid.Column="1" TextAlignment="Center" Margin="8,0" TextChanged="ChampValeur_TextChanged" LostFocus="ChampValeur_LostFocus" PreviewKeyDown="ChampValeur_PreviewKeyDown" MaxLength="4"/>
+        <RepeatButton Grid.Column="2" Style="{StaticResource StyleBoutonRepeteur}" Content="+" Delay="350" Interval="80" Click="Augmenter_Click"/>
+    </Grid>
+</UserControl>

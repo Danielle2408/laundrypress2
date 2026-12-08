@@ -37,6 +37,7 @@ public static class NotificationService
     }
 
     public static void Succes(string message) => Afficher(message, TypeToast.Succes);
+    public static void Succes(string message, string texteAction, Action action) => Afficher(message, TypeToast.Succes, texteAction, action);
 
     public static void Erreur(string message) => Afficher(message, TypeToast.Erreur);
 
@@ -49,7 +50,7 @@ public static class NotificationService
         Info
     }
 
-    private static void Afficher(string message, TypeToast type)
+    private static void Afficher(string message, TypeToast type, string? texteAction = null, Action? action = null)
     {
         var dispatcher = Application.Current?.Dispatcher;
         if (dispatcher is null)
@@ -57,14 +58,14 @@ public static class NotificationService
 
         if (!dispatcher.CheckAccess())
         {
-            dispatcher.BeginInvoke(() => CreerEtAfficherToast(message, type));
+            dispatcher.BeginInvoke(() => CreerEtAfficherToast(message, type, texteAction, action));
             return;
         }
 
-        CreerEtAfficherToast(message, type);
+        CreerEtAfficherToast(message, type, texteAction, action);
     }
 
-    private static void CreerEtAfficherToast(string message, TypeToast type)
+    private static void CreerEtAfficherToast(string message, TypeToast type, string? texteAction = null, Action? action = null)
     {
         var conteneur = _conteneurs.LastOrDefault();
         if (conteneur is null)
@@ -124,8 +125,16 @@ public static class NotificationService
             TextWrapping = TextWrapping.Wrap,
             VerticalAlignment = VerticalAlignment.Center
         };
-        Grid.SetColumn(texte, 1);
-        grille.Children.Add(texte);
+        var contenu = new StackPanel();
+        contenu.Children.Add(texte);
+        if (!string.IsNullOrWhiteSpace(texteAction) && action is not null)
+        {
+            var boutonAction = new Button { Content = texteAction, HorizontalAlignment = HorizontalAlignment.Left, Padding = new Thickness(0, 4, 0, 0), BorderThickness = new Thickness(0), Background = Brushes.Transparent, Foreground = accent, FontWeight = FontWeights.SemiBold };
+            boutonAction.Click += (_, _) => { try { action(); } catch (Exception ex) { Journal.Erreur("Action de notification impossible", ex); } };
+            contenu.Children.Add(boutonAction);
+        }
+        Grid.SetColumn(contenu, 1);
+        grille.Children.Add(contenu);
 
         // Carte du toast avec barre colorée à gauche
         var carte = new Border

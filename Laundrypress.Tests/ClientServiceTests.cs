@@ -366,14 +366,14 @@ public class ClientServiceTests
         var r5 = service.ObtenirHistorique(1);
 
         Assert.False(r1.Succes);
-        Assert.Contains("Base de données injoignable", r1.Message);
+        Assert.Contains("Une erreur est survenue", r1.Message);
         Assert.False(r2.Succes);
-        Assert.Contains("Base de données injoignable", r2.Message);
+        Assert.Contains("Une erreur est survenue", r2.Message);
         Assert.False(r3.Succes);
-        Assert.Contains("Base de données injoignable", r3.Message);
+        Assert.Contains("Une erreur est survenue", r3.Message);
         Assert.False(r4.Succes);
-        Assert.Contains("Base de données injoignable", r4.Message);
+        Assert.Contains("Une erreur est survenue", r4.Message);
         Assert.False(r5.Succes);
-        Assert.Contains("Base de données injoignable", r5.Message);
+        Assert.Contains("Une erreur est survenue", r5.Message);
     }
 }

@@ -46,24 +46,24 @@ public sealed class IncidentRepository : IIncidentRepository
         parametres.Add("motif", string.IsNullOrWhiteSpace(texte) ? null : $"%{SqlLikeHelper.Echapper(texte.Trim())}%");
         parametres.Add("limite", Math.Clamp(limite, 1, 1000));
         var sql = SelectDetail + @"
-            WHERE (NOT @ouvert OR NOT i.resolu)
-              AND (@motif IS NULL OR c.numero_ticket ILIKE @motif ESCAPE '\'
-                   OR cl.nom ILIKE @motif ESCAPE '\' OR i.description ILIKE @motif ESCAPE '\')
+            WHERE (NOT CAST(@ouvert AS boolean) OR NOT i.resolu)
+              AND (CAST(@motif AS text) IS NULL OR c.numero_ticket ILIKE CAST(@motif AS text) ESCAPE '\'
+                   OR cl.nom ILIKE CAST(@motif AS text) ESCAPE '\' OR i.description ILIKE CAST(@motif AS text) ESCAPE '\')
             ORDER BY i.resolu ASC, i.date_incident DESC, i.id DESC
             LIMIT @limite;";
-        using var connexion = _fabrique.Creer();
+        using var connexion = _fabrique.CreerOuverte();
         return connexion.Query<IncidentDetail>(sql, parametres).AsList();
     }
 
     public IncidentDetail? ObtenirParId(int id)
     {
-        using var connexion = _fabrique.Creer();
+        using var connexion = _fabrique.CreerOuverte();
         return connexion.QuerySingleOrDefault<IncidentDetail>(SelectDetail + " WHERE i.id = @id LIMIT 1;", new { id });
     }
 
     public List<IncidentDetail> ObtenirParCommande(int commandeId)
     {
-        using var connexion = _fabrique.Creer();
+        using var connexion = _fabrique.CreerOuverte();
         return connexion.Query<IncidentDetail>(SelectDetail + " WHERE i.commande_id = @commandeId ORDER BY i.date_incident DESC;", new { commandeId }).AsList();
     }
 
@@ -73,7 +73,7 @@ public sealed class IncidentRepository : IIncidentRepository
             UPDATE incident SET resolu = true, resolution = @resolution,
                 date_resolution = now(), resolu_par = @utilisateurId
             WHERE id = @id AND resolu = false;";
-        using var connexion = _fabrique.Creer();
+        using var connexion = _fabrique.CreerOuverte();
         return connexion.Execute(sql, new { id, resolution, utilisateurId }) == 1;
     }
 
@@ -93,7 +93,7 @@ public sealed class IncidentRepository : IIncidentRepository
             ) pret ON true
             WHERE c.statut = 'Pret' AND COALESCE(pret.date_pret, c.date_depot) < now() - (@jours * interval '1 day')
             ORDER BY COALESCE(pret.date_pret, c.date_depot), c.id;";
-        using var connexion = _fabrique.Creer();
+        using var connexion = _fabrique.CreerOuverte();
         return connexion.Query<CommandeAbandonnee>(sql, new { jours = Math.Max(0, jours) }).AsList();
     }
 
@@ -106,13 +106,13 @@ public sealed class IncidentRepository : IIncidentRepository
                 WHERE h.commande_id = c.id AND h.nouveau_statut = 'Pret'
             ) pret ON true
             WHERE c.statut = 'Pret' AND COALESCE(pret.date_pret, c.date_depot) < now() - (@jours * interval '1 day');";
-        using var connexion = _fabrique.Creer();
+        using var connexion = _fabrique.CreerOuverte();
         return connexion.ExecuteScalar<int>(sql, new { jours = Math.Max(0, jours) });
     }
 
     private int Compter(string clause)
     {
-        using var connexion = _fabrique.Creer();
+        using var connexion = _fabrique.CreerOuverte();
         return connexion.ExecuteScalar<int>($"SELECT COUNT(*)::int FROM incident {clause};");
     }
 
@@ -120,7 +120,7 @@ public sealed class IncidentRepository : IIncidentRepository
     {
         if (transaction is not null)
             return action(transaction.Connection ?? throw new InvalidOperationException("La transaction n'a plus de connexion."), transaction);
-        using var connexion = _fabrique.Creer();
+        using var connexion = _fabrique.CreerOuverte();
         return action(connexion, null);
     }
 }

@@ -1,0 +1,17 @@
+<UserControl x:Class="Laundrypress.App.Controls.LogoLP"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Name="Racine"
+             Width="96" Height="96"
+             AutomationProperties.Name="Logo LaundryPress, chemise LP">
+    <Viewbox Stretch="Uniform">
+        <Canvas Width="100" Height="100">
+            <Path x:Name="Silhouette" Fill="{StaticResource BrossePrimaire}"
+                  Stroke="{StaticResource BrosseTexte}" StrokeThickness="2.2"
+                  StrokeLineJoin="Round" />
+            <Path x:Name="Details" Stroke="{StaticResource BrosseTexte}" StrokeThickness="1.5"
+                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+            <Path x:Name="Lettres" Fill="{StaticResource BrosseTexte}" />
+        </Canvas>
+    </Viewbox>
+</UserControl>

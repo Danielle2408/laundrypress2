@@ -1,0 +1,48 @@
+<UserControl x:Class="Laundrypress.App.Controls.EtatVide"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Name="Racine">
+    <Border Style="{StaticResource StyleCarte}"
+            Padding="32,40"
+            HorizontalAlignment="Stretch"
+            VerticalAlignment="Center">
+        <StackPanel HorizontalAlignment="Center" MaxWidth="460">
+            <!-- Grande icône illustrée sur pastille douce -->
+            <Border Width="72"
+                    Height="72"
+                    CornerRadius="36"
+                    Background="{StaticResource BrossePrimaireClair}"
+                    HorizontalAlignment="Center"
+                    Margin="0,0,0,16">
+                <Path Style="{StaticResource StyleIconeTrait}"
+                      Data="{Binding Icone, ElementName=Racine}"
+                      Width="32"
+                      Height="32"
+                      Stroke="{StaticResource BrosseAccentSurvol}"
+                      HorizontalAlignment="Center"
+                      VerticalAlignment="Center" />
+            </Border>
+
+            <TextBlock Style="{StaticResource StyleCorps}"
+                       FontWeight="SemiBold"
+                       TextAlignment="Center"
+                       HorizontalAlignment="Center"
+                       Margin="0,0,0,8"
+                       Text="{Binding Titre, ElementName=Racine}" />
+
+            <TextBlock Style="{StaticResource StyleCorps}"
+                       Foreground="{StaticResource BrosseTexteSecondaire}"
+                       TextAlignment="Center"
+                       HorizontalAlignment="Center"
+                       Text="{Binding Message, ElementName=Racine}" />
+
+            <!-- Bouton d'action optionnel (masqué si TexteAction est vide) -->
+            <Button x:Name="BoutonAction"
+                    Style="{StaticResource BoutonPrimaire}"
+                    HorizontalAlignment="Center"
+                    Margin="0,24,0,0"
+                    Content="{Binding TexteAction, ElementName=Racine}"
+                    Command="{Binding CommandeAction, ElementName=Racine}" />
+        </StackPanel>
+    </Border>
+</UserControl>

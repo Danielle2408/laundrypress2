@@ -1,0 +1,41 @@
+<UserControl x:Class="Laundrypress.App.Views.StatistiquesView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:Laundrypress.App.Controls"
+             xmlns:helpers="clr-namespace:Laundrypress.App.Helpers">
+    <UserControl.Resources><helpers:InverseBoolConverter x:Key="InverseBoolConverter"/></UserControl.Resources>
+    <Grid x:Name="ConteneurPrincipal">
+        <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel>
+            <DockPanel Margin="0,0,0,16">
+                <StackPanel DockPanel.Dock="Left"><TextBlock Style="{StaticResource StyleTitre}" Text="Statistiques"/><TextBlock Style="{StaticResource StyleLegende}" Text="Recettes encaissées, activité et tendances" Margin="0,4,0,0"/></StackPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center"><Button Style="{StaticResource BoutonSecondaire}" Content="Actualiser" Command="{Binding ActualiserCommand}" Margin="0,0,8,0"/><Button Style="{StaticResource BoutonPrimaire}" Content="Exporter en CSV" Command="{Binding ExporterCommand}"/></StackPanel>
+            </DockPanel>
+            <WrapPanel Margin="0,0,0,8">
+                <RadioButton Content="7 jours" GroupName="Periode" IsChecked="True" Checked="SeptJours_Checked" Margin="0,0,8,0"/>
+                <RadioButton Content="30 jours" GroupName="Periode" Checked="TrenteJours_Checked" Margin="0,0,8,0"/>
+                <RadioButton Content="Personnalisée" GroupName="Periode" Checked="Personnalisee_Checked"/>
+                <DatePicker x:Name="DateDebut" SelectedDateChanged="DateChangee" Visibility="Collapsed" Margin="16,0,8,0"/>
+                <DatePicker x:Name="DateFin" SelectedDateChanged="DateChangee" Visibility="Collapsed"/>
+                <Button x:Name="Appliquer" Style="{StaticResource BoutonSecondaire}" Content="Appliquer" Click="Appliquer_Click" Visibility="Collapsed" Margin="8,0,0,0"/>
+            </WrapPanel>
+            <TextBlock Text="{Binding Erreur, Mode=OneWay}" Foreground="{StaticResource BrosseTexteDangerAccessible}" Margin="0,0,0,8" TextWrapping="Wrap"/>
+            <UniformGrid Columns="4" Margin="0,0,0,12">
+                <Border Style="{StaticResource StyleCarte}" Margin="0,0,8,0"><StackPanel><TextBlock Text="Encaissé · paiements reçus" ToolTip="Somme réellement reçue sur la période"/><controls:CompteurAnime Valeur="{Binding Resume.Encaisse, Mode=OneWay}" Devise="{Binding Devise, Mode=OneWay}"/></StackPanel></Border>
+                <Border Style="{StaticResource StyleCarte}" Margin="0,0,8,0"><StackPanel><TextBlock Text="Facturé · commandes déposées" ToolTip="Montant total des commandes déposées sur la période"/><controls:CompteurAnime Valeur="{Binding Resume.Facture, Mode=OneWay}" Devise="{Binding Devise, Mode=OneWay}"/></StackPanel></Border>
+                <Border Style="{StaticResource StyleCarte}" Margin="0,0,8,0"><StackPanel><TextBlock Text="Dépôts"/><controls:CompteurAnime Valeur="{Binding Resume.NombreDepots, Mode=OneWay}" Mode="Entier"/></StackPanel></Border>
+                <Border Style="{StaticResource StyleCarte}"><StackPanel><TextBlock Text="Panier moyen"/><controls:CompteurAnime Valeur="{Binding Resume.PanierMoyen, Mode=OneWay}" Devise="{Binding Devise, Mode=OneWay}"/></StackPanel></Border>
+            </UniformGrid>
+            <DockPanel Margin="4,0,4,12">
+                <TextBlock DockPanel.Dock="Right" Foreground="{StaticResource BrosseTexteSecondaire}"><Run Text="Taux d'encaissement : "/><Run Text="{Binding TauxEncaissementTexte, Mode=OneWay}" FontWeight="SemiBold"/></TextBlock>
+                <TextBlock Text="{Binding ImpayesResume, Mode=OneWay}" Foreground="{StaticResource BrosseTexteSecondaire}"/>
+            </DockPanel>
+            <Border Style="{StaticResource StyleCarte}" Margin="0,0,0,12"><StackPanel><TextBlock Style="{StaticResource StyleCorps}" FontWeight="SemiBold" Text="Recettes par jour" Margin="0,0,0,8"/><controls:GraphiqueBarres Height="230" Donnees="{Binding Recettes, Mode=OneWay}"/></StackPanel></Border>
+            <UniformGrid Columns="3">
+                <Border Style="{StaticResource StyleCarte}" Margin="0,0,8,12"><StackPanel><TextBlock Style="{StaticResource StyleCorps}" FontWeight="SemiBold" Text="Services les plus demandés" Margin="0,0,0,6"/><StackPanel Orientation="Horizontal" Margin="0,0,0,10"><RadioButton Content="Par chiffre d'affaires" IsChecked="{Binding ParQuantite, Converter={StaticResource InverseBoolConverter}}" GroupName="TriService" Margin="0,0,8,0"/><RadioButton Content="Par quantité" IsChecked="{Binding ParQuantite}" GroupName="TriService"/></StackPanel><ItemsControl ItemsSource="{Binding Services}"><ItemsControl.ItemTemplate><DataTemplate><StackPanel Margin="0,0,0,10"><DockPanel><TextBlock Text="{Binding Nom, Mode=OneWay}" FontWeight="SemiBold"/><TextBlock DockPanel.Dock="Right" Text="{Binding Valeur, Mode=OneWay}"/></DockPanel><TextBlock Text="{Binding Detail, Mode=OneWay}" Style="{StaticResource StyleLegende}"/><controls:BarrePourcentage Fraction="{Binding Fraction, Mode=OneWay}" Pinceau="{Binding Couleur, Mode=OneWay}" Margin="0,5,0,0"/></StackPanel></DataTemplate></ItemsControl.ItemTemplate></ItemsControl><TextBlock Text="Aucune commande sur cette période" Foreground="{StaticResource BrosseTexteSecondaire}"><TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding Services.Count}" Value="0"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock></StackPanel></Border>
+                <Border Style="{StaticResource StyleCarte}" Margin="0,0,8,12"><StackPanel><TextBlock Style="{StaticResource StyleCorps}" FontWeight="SemiBold" Text="Meilleurs clients" Margin="0,0,0,12"/><ItemsControl ItemsSource="{Binding Clients}"><ItemsControl.ItemTemplate><DataTemplate><StackPanel Margin="0,0,0,10"><DockPanel><TextBlock Text="{Binding Nom, Mode=OneWay}" FontWeight="SemiBold"/><TextBlock DockPanel.Dock="Right" Text="{Binding Valeur, Mode=OneWay}"/></DockPanel><TextBlock Text="{Binding Detail, Mode=OneWay}" Style="{StaticResource StyleLegende}"/><controls:BarrePourcentage Fraction="{Binding Fraction, Mode=OneWay}" Pinceau="{Binding Couleur, Mode=OneWay}" Margin="0,5,0,0"/></StackPanel></DataTemplate></ItemsControl.ItemTemplate></ItemsControl><TextBlock Text="Aucun client sur cette période" Foreground="{StaticResource BrosseTexteSecondaire}"><TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding Clients.Count}" Value="0"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock></StackPanel></Border>
+                <Border Style="{StaticResource StyleCarte}" Margin="0,0,0,12"><StackPanel><TextBlock Style="{StaticResource StyleCorps}" FontWeight="SemiBold" Text="Répartition des statuts" Margin="0,0,0,12"/><ItemsControl ItemsSource="{Binding Statuts}"><ItemsControl.ItemTemplate><DataTemplate><StackPanel Margin="0,0,0,10"><DockPanel><TextBlock Text="{Binding Nom, Mode=OneWay}"/><TextBlock DockPanel.Dock="Right" Text="{Binding Valeur, Mode=OneWay}"/></DockPanel><TextBlock Text="{Binding Detail, Mode=OneWay}" Style="{StaticResource StyleLegende}"/><controls:BarrePourcentage Fraction="{Binding Fraction, Mode=OneWay}" Pinceau="{Binding Couleur, Mode=OneWay}" Margin="0,5,0,0"/></StackPanel></DataTemplate></ItemsControl.ItemTemplate></ItemsControl><TextBlock Text="Aucune commande sur cette période" Foreground="{StaticResource BrosseTexteSecondaire}"><TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding Statuts.Count}" Value="0"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock></StackPanel></Border>
+            </UniformGrid>
+        </StackPanel></ScrollViewer>
+        <controls:IndicateurChargement EstActif="{Binding EstOccupe}" Panel.ZIndex="4"/>
+    </Grid>
+</UserControl>

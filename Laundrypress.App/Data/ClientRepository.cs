@@ -33,25 +33,25 @@ public class ClientRepository : IClientRepository
         if (critere is null)
         {
             const string sqlTous = @"
-                SELECT id, nom, telephone, email, adresse, points_fidelite, cree_le
+                SELECT id, nom, telephone, email, adresse, points_fidelite, accepte_whatsapp, cree_le
                 FROM client
                 ORDER BY LOWER(nom), id
                 LIMIT @limite;";
 
-            using var connexion = _fabrique.Creer();
+            using var connexion = _fabrique.CreerOuverte();
             return connexion.Query<Client>(sqlTous, new { limite = limiteValide }).AsList();
         }
 
         const string sqlFiltre = @"
-            SELECT id, nom, telephone, email, adresse, points_fidelite, cree_le
+            SELECT id, nom, telephone, email, adresse, points_fidelite, accepte_whatsapp, cree_le
             FROM client
             WHERE nom ILIKE @motifNom ESCAPE '\'
                OR (@avecChiffres AND telephone LIKE @motifTelephone ESCAPE '\')
-               OR (@telNormalise IS NOT NULL AND telephone = @telNormalise)
+               OR (CAST(@telNormalise AS text) IS NOT NULL AND telephone = CAST(@telNormalise AS text))
             ORDER BY LOWER(nom), id
             LIMIT @limite;";
 
-        using var connexionFiltree = _fabrique.Creer();
+        using var connexionFiltree = _fabrique.CreerOuverte();
         return connexionFiltree.Query<Client>(sqlFiltre, new
         {
             critere.Value.MotifNom,
@@ -68,7 +68,7 @@ public class ClientRepository : IClientRepository
         if (critere is null)
         {
             const string sqlTous = "SELECT COUNT(*) FROM client;";
-            using var connexion = _fabrique.Creer();
+            using var connexion = _fabrique.CreerOuverte();
             return connexion.ExecuteScalar<int>(sqlTous);
         }
 
@@ -77,9 +77,9 @@ public class ClientRepository : IClientRepository
             FROM client
             WHERE nom ILIKE @motifNom ESCAPE '\'
                OR (@avecChiffres AND telephone LIKE @motifTelephone ESCAPE '\')
-               OR (@telNormalise IS NOT NULL AND telephone = @telNormalise);";
+               OR (CAST(@telNormalise AS text) IS NOT NULL AND telephone = CAST(@telNormalise AS text));";
 
-        using var connexionFiltree = _fabrique.Creer();
+        using var connexionFiltree = _fabrique.CreerOuverte();
         return connexionFiltree.ExecuteScalar<int>(sqlFiltre, new
         {
             critere.Value.MotifNom,
@@ -92,12 +92,12 @@ public class ClientRepository : IClientRepository
     public Client? ObtenirParId(int id)
     {
         const string sql = @"
-            SELECT id, nom, telephone, email, adresse, points_fidelite, cree_le
+            SELECT id, nom, telephone, email, adresse, points_fidelite, accepte_whatsapp, cree_le
             FROM client
             WHERE id = @id
             LIMIT 1;";
 
-        using var connexion = _fabrique.Creer();
+        using var connexion = _fabrique.CreerOuverte();
         return connexion.QuerySingleOrDefault<Client>(sql, new { id });
     }
 
@@ -107,12 +107,12 @@ public class ClientRepository : IClientRepository
             return null;
 
         const string sql = @"
-            SELECT id, nom, telephone, email, adresse, points_fidelite, cree_le
+            SELECT id, nom, telephone, email, adresse, points_fidelite, accepte_whatsapp, cree_le
             FROM client
             WHERE telephone = @telephone
             LIMIT 1;";
 
-        using var connexion = _fabrique.Creer();
+        using var connexion = _fabrique.CreerOuverte();
         return connexion.QuerySingleOrDefault<Client>(sql, new { telephone = telephoneNormalise.Trim() });
     }
 
@@ -121,18 +121,19 @@ public class ClientRepository : IClientRepository
         ArgumentNullException.ThrowIfNull(client);
 
         const string sql = @"
-            INSERT INTO client (nom, telephone, email, adresse, points_fidelite)
-            VALUES (@Nom, @Telephone, @Email, @Adresse, @PointsFidelite)
+            INSERT INTO client (nom, telephone, email, adresse, points_fidelite, accepte_whatsapp)
+            VALUES (@Nom, @Telephone, @Email, @Adresse, @PointsFidelite, @AccepteWhatsApp)
             RETURNING id;";
 
-        using var connexion = _fabrique.Creer();
+        using var connexion = _fabrique.CreerOuverte();
         return connexion.ExecuteScalar<int>(sql, new
         {
             client.Nom,
             client.Telephone,
             client.Email,
             client.Adresse,
-            client.PointsFidelite
+            client.PointsFidelite,
+            client.AccepteWhatsApp
         });
     }
 
@@ -148,24 +149,33 @@ public class ClientRepository : IClientRepository
                 telephone = @Telephone,
                 email = @Email,
                 adresse = @Adresse
+                , accepte_whatsapp = @AccepteWhatsApp
             WHERE id = @Id;";
 
-        using var connexion = _fabrique.Creer();
+        using var connexion = _fabrique.CreerOuverte();
         connexion.Execute(sql, new
         {
             client.Id,
             client.Nom,
             client.Telephone,
             client.Email,
-            client.Adresse
+            client.Adresse,
+            client.AccepteWhatsApp
         });
+    }
+
+    public void DefinirConsentementWhatsApp(int clientId, bool accepte)
+    {
+        const string sql = "UPDATE client SET accepte_whatsapp = CAST(@accepte AS boolean) WHERE id = CAST(@clientId AS integer);";
+        using var connexion = _fabrique.CreerOuverte();
+        connexion.Execute(sql, new { clientId, accepte });
     }
 
     public void Supprimer(int id)
     {
         const string sql = "DELETE FROM client WHERE id = @id;";
 
-        using var connexion = _fabrique.Creer();
+        using var connexion = _fabrique.CreerOuverte();
         connexion.Execute(sql, new { id });
     }
 
@@ -173,7 +183,7 @@ public class ClientRepository : IClientRepository
     {
         const string sql = "SELECT COUNT(*) FROM commande WHERE client_id = @clientId;";
 
-        using var connexion = _fabrique.Creer();
+        using var connexion = _fabrique.CreerOuverte();
         return connexion.ExecuteScalar<int>(sql, new { clientId });
     }
 
@@ -192,7 +202,7 @@ public class ClientRepository : IClientRepository
             ORDER BY date_depot DESC, id DESC
             LIMIT @limite;";
 
-        using var connexion = _fabrique.Creer();
+        using var connexion = _fabrique.CreerOuverte();
         return connexion.Query<Commande>(sql, new { clientId, limite = limiteValide }).AsList();
     }
 
@@ -217,7 +227,7 @@ public class ClientRepository : IClientRepository
             return soldeTx ?? throw new InvalidOperationException($"Client introuvable (id {clientId}).");
         }
 
-        using var connexion = _fabrique.Creer();
+        using var connexion = _fabrique.CreerOuverte();
         var solde = connexion.QuerySingleOrDefault<int?>(sql, new { clientId, points });
         return solde ?? throw new InvalidOperationException($"Client introuvable (id {clientId}).");
     }
@@ -244,7 +254,7 @@ public class ClientRepository : IClientRepository
             return connexionTx.QuerySingleOrDefault<int?>(sql, new { clientId, points }, transaction);
         }
 
-        using var connexion = _fabrique.Creer();
+        using var connexion = _fabrique.CreerOuverte();
         return connexion.QuerySingleOrDefault<int?>(sql, new { clientId, points });
     }
 

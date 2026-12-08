@@ -1,0 +1,7 @@
+<UserControl x:Class="Laundrypress.App.Controls.GraphiqueBarres"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:controls="clr-namespace:Laundrypress.App.Controls" x:Name="Racine" Loaded="Charge" Unloaded="Decharge" SizeChanged="Redimensionne">
+ <Grid>
+  <Canvas x:Name="Dessin" ClipToBounds="True"/>
+  <controls:EtatVide x:Name="Vide" Visibility="Collapsed" Titre="Aucune recette sur cette période" Message="Les paiements apparaîtront ici."/>
+ </Grid>
+</UserControl>
