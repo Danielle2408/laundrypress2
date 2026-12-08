@@ -1,0 +1,77 @@
+<Window x:Class="Laundrypress.App.Views.MessageDialogWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:Laundrypress.App.Controls"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        ResizeMode="NoResize"
+        ShowInTaskbar="False"
+        SizeToContent="WidthAndHeight"
+        KeyDown="Fenetre_KeyDown" Icon="/Laundrypress.App;component/Resources/app.ico">
+    <!-- Marge externe pour préserver l'ombre portée autour des coins arrondis -->
+    <Grid Margin="16">
+        <Border x:Name="CarteDialogue"
+                Style="{StaticResource StyleCarte}"
+                MinWidth="380"
+                MaxWidth="480"
+                Padding="24"
+                MouseLeftButtonDown="CarteDialogue_MouseLeftButtonDown">
+            <StackPanel>
+                <!-- En-tête : icône colorée + titre -->
+                <Grid Margin="0,0,0,16">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <Border x:Name="PastilleIcone"
+                            Grid.Column="0"
+                            Width="44"
+                            Height="44"
+                            CornerRadius="22"
+                            Margin="0,0,16,0"
+                            VerticalAlignment="Center">
+                        <Path x:Name="IconeDialogue"
+                              Style="{StaticResource StyleIconeTrait}"
+                              Width="22"
+                              Height="22"
+                              HorizontalAlignment="Center"
+                              VerticalAlignment="Center" />
+                    </Border>
+
+                    <TextBlock x:Name="TexteTitre"
+                               Grid.Column="1"
+                               FontFamily="{StaticResource PolicePrincipale}"
+                               FontSize="18"
+                               FontWeight="SemiBold"
+                               Foreground="{StaticResource BrosseTexte}"
+                               TextWrapping="Wrap"
+                               VerticalAlignment="Center" />
+                    <controls:LogoLP Grid.Column="2" Taille="36" Margin="10,0,0,0" VerticalAlignment="Center" />
+                </Grid>
+
+                <!-- Message principal -->
+                <TextBlock x:Name="TexteMessage"
+                           Style="{StaticResource StyleCorps}"
+                           Foreground="{StaticResource BrosseTexteSecondaire}"
+                           Margin="0,0,0,24" />
+
+                <!-- Boutons d'action -->
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button x:Name="BoutonNon"
+                            Style="{StaticResource BoutonSecondaire}"
+                            Margin="0,0,12,0"
+                            IsCancel="True"
+                            Click="BoutonNon_Click" />
+
+                    <Button x:Name="BoutonOui"
+                            Style="{StaticResource BoutonPrimaire}"
+                            IsDefault="True"
+                            Click="BoutonOui_Click" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+    </Grid>
+</Window>

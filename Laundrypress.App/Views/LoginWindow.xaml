@@ -1,0 +1,128 @@
+<Window x:Class="Laundrypress.App.Views.LoginWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:Laundrypress.App.Controls"
+        Title="Connexion — Laundrypress" Width="960" Height="600"
+        MinWidth="960" MaxWidth="960" MinHeight="600" MaxHeight="600"
+        WindowStyle="None" ResizeMode="NoResize" AllowsTransparency="True"
+        Background="Transparent" WindowStartupLocation="CenterScreen"
+        PreviewKeyDown="Fenetre_PreviewKeyDown" PreviewKeyUp="Fenetre_PreviewKeyUp" GotKeyboardFocus="Fenetre_GotKeyboardFocus"
+        Icon="/Laundrypress.App;component/Resources/app.ico">
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolVersVisibilite" />
+    </Window.Resources>
+    <Grid Margin="18">
+        <Border CornerRadius="16" Background="{StaticResource BrosseCarte}"
+                BorderBrush="{StaticResource BrosseBordure}" BorderThickness="1"
+                >
+            <Border.Effect><DropShadowEffect BlurRadius="22" ShadowDepth="3" Opacity="0.18" Color="{StaticResource CouleurAnthraciteProfond}" /></Border.Effect>
+            <Grid ClipToBounds="True">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="432"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+
+                <Border x:Name="PanneauPresentation" Grid.Column="0" Background="{StaticResource BrosseAnthraciteProfond}"
+                        CornerRadius="16,0,0,16" MouseLeftButtonDown="PanneauPresentation_MouseLeftButtonDown">
+                    <Grid>
+                        <StackPanel Margin="40,28,36,0" VerticalAlignment="Top">
+                            <controls:LogoLP x:Name="LogoPresentation" Taille="88" HorizontalAlignment="Left" />
+                            <TextBlock Text="Laundrypress" FontFamily="{StaticResource PolicePrincipale}"
+                                       FontSize="28" FontWeight="Bold" Foreground="{StaticResource BrosseTexteSurAnthracite}"
+                                       Margin="0,14,0,0" />
+                            <TextBlock Text="Gestion de pressing, du dépôt au retrait"
+                                       FontSize="14" Foreground="{StaticResource BrosseTexteSurAnthracite}"
+                                       Margin="0,4,0,22" />
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                                    <Path Data="{StaticResource IconeSucces}" Width="18" Height="18" Stretch="Uniform" Stroke="{StaticResource BrosseAccentSurvol}" StrokeThickness="2" Margin="0,0,12,0" />
+                                    <TextBlock Text="Suivi des commandes en temps réel" FontSize="13" Foreground="{StaticResource BrosseTexteSurAnthracite}" VerticalAlignment="Center" />
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                                    <Path Data="{StaticResource IconeCaisse}" Width="18" Height="18" Stretch="Uniform" Stroke="{StaticResource BrosseAccentSurvol}" StrokeThickness="2" Margin="0,0,12,0" />
+                                    <TextBlock Text="Caisse et reçus imprimables" FontSize="13" Foreground="{StaticResource BrosseTexteSurAnthracite}" VerticalAlignment="Center" />
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal">
+                                    <Path Data="{StaticResource IconeServeur}" Width="18" Height="18" Stretch="Uniform" Stroke="{StaticResource BrosseAccentSurvol}" StrokeThickness="2" Margin="0,0,12,0" />
+                                    <TextBlock Text="Plusieurs postes, une seule base de données" FontSize="13" Foreground="{StaticResource BrosseTexteSurAnthracite}" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </StackPanel>
+                        </StackPanel>
+                        <controls:HangerBar Height="82" Opacity="0.58" VerticalAlignment="Bottom" Margin="18,0,18,26" />
+                        <StackPanel Orientation="Horizontal" Margin="32,0,0,12" VerticalAlignment="Bottom">
+                            <TextBlock Text="Version " Foreground="{StaticResource BrosseMenuTexte}" FontSize="12" />
+                            <TextBlock Text="{Binding VersionApplication, Mode=OneWay}" Foreground="{StaticResource BrosseMenuTexte}" FontSize="12" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <Grid x:Name="PanneauConnexion" Grid.Column="1" Background="{StaticResource BrosseCarte}">
+                    <Grid.RenderTransform><TranslateTransform x:Name="GlissementFormulaire" X="20" /></Grid.RenderTransform>
+                    <Grid Margin="44,22,40,24">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <StackPanel Grid.Row="0">
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                <Button x:Name="BoutonReduire" Style="{StaticResource BoutonIconeRond}" Width="34" Height="34"
+                                        AutomationProperties.Name="Réduire la fenêtre" ToolTip="Réduire"
+                                        Click="Reduire_Click" Margin="0,0,8,0">
+                                    <Path Data="M5,12 H19" Width="14" Height="14" Stretch="Uniform" Stroke="{StaticResource BrosseTexteSecondaire}" StrokeThickness="2" />
+                                </Button>
+                                <Button Style="{StaticResource BoutonIconeRond}" Width="34" Height="34"
+                                        AutomationProperties.Name="Fermer l’application" ToolTip="Fermer"
+                                        Command="{Binding FermerCommand}">
+                                    <Path Data="{StaticResource IconeFermer}" Width="14" Height="14" Stretch="Uniform" Stroke="{StaticResource BrosseTexteSecondaire}" StrokeThickness="2" />
+                                </Button>
+                            </StackPanel>
+                            <TextBlock Text="Connexion" Style="{StaticResource StyleTitre}" Margin="0,14,0,0" />
+                            <TextBlock Text="Accédez à votre espace de travail" Style="{StaticResource StyleCorps}"
+                                       Foreground="{StaticResource BrosseTexteSecondaire}" Margin="0,4,0,22" />
+                        </StackPanel>
+
+                        <StackPanel x:Name="Formulaire" Grid.Row="1" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5">
+                            <controls:ChampTexte x:Name="ChampIdentifiant" Libelle="Identifiant"
+                                                 Placeholder="Votre identifiant"
+                                                 Texte="{Binding Identifiant, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                            <controls:ChampMotDePasse x:Name="ChampMotDePasse" Margin="0,16,0,0"
+                                                      Libelle="Mot de passe" Placeholder="Votre mot de passe"
+                                                      MotDePasse="{Binding MotDePasse, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                      AfficherMotDePasse="{Binding AfficherMotDePasse, Mode=TwoWay}" />
+                            <TextBlock Text="Verrouillage majuscules activé" FontSize="12"
+                                       Foreground="{StaticResource BrosseTexteAccentAccessible}"
+                                       Margin="0,6,0,0" Visibility="{Binding CapsLockActif, Converter={StaticResource BoolVersVisibilite}, Mode=OneWay}" />
+                            <CheckBox Content="Se souvenir de mon identifiant" FontSize="13"
+                                      Foreground="{StaticResource BrosseTexte}" Margin="0,14,0,0"
+                                      IsChecked="{Binding SeSouvenirIdentifiant, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                            <Border Margin="0,14,0,0" Padding="10,8" CornerRadius="8"
+                                    Background="{StaticResource BrosseDangerClair}"
+                                    Visibility="{Binding AUneErreur, Converter={StaticResource BoolVersVisibilite}, Mode=OneWay}">
+                                <StackPanel Orientation="Horizontal">
+                                    <Path Data="{StaticResource IconeErreur}" Width="18" Height="18" Stretch="Uniform"
+                                          Stroke="{StaticResource BrosseTexteDangerAccessible}" StrokeThickness="2" Margin="0,0,8,0" />
+                                    <TextBlock Text="{Binding MessageErreur, Mode=OneWay}" FontSize="12"
+                                               Foreground="{StaticResource BrosseTexteDangerAccessible}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Border>
+                            <Button x:Name="BoutonConnexion" Style="{StaticResource BoutonPrimaire}"
+                                    IsDefault="True" MinHeight="48" Margin="0,18,0,0"
+                                    Content="Se connecter" Command="{Binding SeConnecterCommand}" />
+                        </StackPanel>
+
+                        <StackPanel Grid.Row="2" Margin="0,10,0,0">
+                            <Button Style="{StaticResource BoutonLien}" HorizontalAlignment="Left"
+                                    Command="{Binding ConfigurerServeurCommand}">
+                                <StackPanel Orientation="Horizontal">
+                                    <Path Data="{StaticResource IconeServeur}" Width="16" Height="16" Stretch="Uniform"
+                                          Stroke="{StaticResource BrosseAccentSurvol}" StrokeThickness="1.8" Margin="0,0,8,0" />
+                                    <TextBlock Text="Configurer le serveur" FontSize="13" />
+                                </StackPanel>
+                            </Button>
+                            <TextBlock Text="© 2026 Laundrypress" FontSize="12"
+                                       Foreground="{StaticResource BrosseTexteDiscretAccessible}" Margin="0,8,0,0" />
+                        </StackPanel>
+                    </Grid>
+                    <controls:IndicateurChargement EstActif="{Binding EstEnCours, Mode=OneWay}"
+                                                   Message="Vérification des identifiants..." />
+                </Grid>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>
