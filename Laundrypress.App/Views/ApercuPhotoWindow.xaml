@@ -1,0 +1,23 @@
+<Window x:Class="Laundrypress.App.Views.ApercuPhotoWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:Laundrypress.App.Controls"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        ResizeMode="NoResize" ShowInTaskbar="False" WindowStartupLocation="CenterOwner"
+        KeyDown="Fenetre_KeyDown" MouseDown="Fenetre_MouseDown" Icon="/Laundrypress.App;component/Resources/app.ico">
+    <Border Background="{StaticResource BrosseMenuFond}" CornerRadius="16" ClipToBounds="True">
+        <Grid>
+            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+            <Border Background="{StaticResource BrosseMenuFond}" Padding="16,8">
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Style="{StaticResource BoutonIconeRond}" Content="×"
+                            AutomationProperties.Name="Fermer l’aperçu photo" Click="Fermer_Click" />
+                    <controls:LogoLP Taille="36" Margin="0,0,12,0" />
+                    <TextBlock Text="Aperçu photo" FontSize="16" FontWeight="SemiBold"
+                               Foreground="{StaticResource BrosseMenuTexte}" VerticalAlignment="Center" />
+                </DockPanel>
+            </Border>
+            <Image x:Name="Photo" Grid.Row="1" Stretch="Uniform" Margin="24" />
+        </Grid>
+    </Border>
+</Window>

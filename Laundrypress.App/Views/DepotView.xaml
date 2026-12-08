@@ -1,0 +1,188 @@
+<UserControl x:Class="Laundrypress.App.Views.DepotView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:Laundrypress.App.Controls"
+             xmlns:helpers="clr-namespace:Laundrypress.App.Helpers">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolVersVisibilite" />
+        <helpers:InverseBoolConverter x:Key="InverseBool" />
+        <helpers:InverseBoolVisibiliteConverter x:Key="InverseBoolVersVisibilite" />
+        <helpers:ZeroVersVisibiliteConverter x:Key="ZeroVersVisibilite" />
+        <helpers:NullInverseVisibiliteConverter x:Key="NullInverseVersVisibilite" />
+        <helpers:TextePresentVersVisibiliteConverter x:Key="ErreurVersVisibilite" />
+        <helpers:MonnaieAfficheConverter x:Key="MonnaieAffiche" />
+        <helpers:TelephoneAfficheConverter x:Key="TelephoneAffiche" />
+        <helpers:OctetsVersImageConverter x:Key="OctetsVersImage" />
+        <Style x:Key="StyleListeDepot" TargetType="ListBox">
+            <Setter Property="Background" Value="Transparent"/><Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/>
+            <Setter Property="ItemContainerStyle"><Setter.Value><Style TargetType="ListBoxItem"><Setter Property="HorizontalContentAlignment" Value="Stretch"/><Setter Property="Padding" Value="0"/><Setter Property="Margin" Value="0,0,0,8"/><Setter Property="FocusVisualStyle" Value="{x:Null}"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem"><ContentPresenter/></ControlTemplate></Setter.Value></Setter></Style></Setter.Value></Setter>
+        </Style>
+        <Style x:Key="StyleEnteteSection" TargetType="TextBlock" BasedOn="{StaticResource StyleCorps}"><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Margin" Value="0,0,0,8"/></Style>
+        <Style x:Key="InterrupteurDepot" TargetType="ToggleButton">
+            <Setter Property="Foreground" Value="{StaticResource BrosseTexte}"/><Setter Property="FontFamily" Value="{StaticResource PolicePrincipale}"/><Setter Property="FontSize" Value="14"/><Setter Property="Cursor" Value="Hand"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ToggleButton"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="48"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><Border x:Name="Rail" Width="42" Height="24" CornerRadius="12" Background="{StaticResource BrosseBordure}" HorizontalAlignment="Left"><Ellipse x:Name="Bouton" Width="18" Height="18" Fill="{StaticResource BrosseCarte}" HorizontalAlignment="Left" Margin="3"/></Border><ContentPresenter Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Center"/></Grid><ControlTemplate.Triggers><Trigger Property="IsChecked" Value="True"><Setter TargetName="Rail" Property="Background" Value="{StaticResource BrosseAccentSurvol}"/><Setter TargetName="Bouton" Property="HorizontalAlignment" Value="Right"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter TargetName="Rail" Property="Background" Value="{StaticResource BrosseFondDesactive}"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
+        </Style>
+    </UserControl.Resources>
+    <Grid x:Name="ConteneurPrincipal" Margin="0,0,0,4">
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+        <StackPanel Grid.Row="0" Margin="0,0,0,12">
+            <TextBlock Style="{StaticResource StyleTitre}" Text="Nouveau dépôt"/>
+            <TextBlock Style="{StaticResource StyleLegende}" Margin="0,4,0,0" Text="Créez une commande en quelques étapes"/>
+        </StackPanel>
+        <controls:BarreEtapes x:Name="Barre" Grid.Row="1" Etapes="{Binding Etapes}" EtapeCourante="{Binding Etape}" EtapeMaxAtteinte="{Binding EtapeMaximaleAtteignable}" EtapeDemandee="Barre_EtapeDemandee"/>
+        <Grid Grid.Row="2" x:Name="ZoneEtape" ClipToBounds="True">
+            <!-- Étape client -->
+            <Grid Visibility="{Binding EstEtapeClient, Converter={StaticResource BoolVersVisibilite}}">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="1.15*"/><ColumnDefinition Width="16"/><ColumnDefinition Width="0.85*"/></Grid.ColumnDefinitions>
+                <Border Grid.Column="0" Style="{StaticResource StyleCarte}" Padding="20">
+                    <Grid>
+                        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                        <Grid Grid.Row="0" Margin="0,0,0,12">
+                            <TextBox x:Name="ChampRechercheClient" helpers:Focalisation.Revision="{Binding RevisionFocusRecherche}" Text="{Binding RechercheClient, UpdateSourceTrigger=PropertyChanged}" Padding="40,0,12,0" ToolTip="Rechercher par nom ou téléphone"/>
+                            <Path Data="{StaticResource IconeRecherche}" Style="{StaticResource StyleIconeTrait}" Width="16" Height="16" Stroke="{StaticResource BrosseTexteSecondaire}" Margin="13,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center" IsHitTestVisible="False"/>
+                        </Grid>
+                        <Grid Grid.Row="1">
+                            <ListBox ItemsSource="{Binding Clients}" Style="{StaticResource StyleListeDepot}">
+                                <ListBox.ItemTemplate><DataTemplate>
+                                    <Button Style="{StaticResource BoutonLien}" HorizontalContentAlignment="Stretch" Padding="0" Command="{Binding DataContext.ChoisirClientCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}">
+                                        <Border Style="{StaticResource StyleCarte}" Padding="12">
+                                            <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="40"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                                <Border Width="36" Height="36" CornerRadius="18" Background="{StaticResource BrossePrimaireClair}" VerticalAlignment="Center"><TextBlock Text="{Binding Nom[0], Mode=OneWay}" Foreground="{StaticResource BrosseAccentSurvol}" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="12,0"><TextBlock Style="{StaticResource StyleCorps}" FontWeight="SemiBold" Text="{Binding Nom, Mode=OneWay}"/><TextBlock Style="{StaticResource StyleLegende}" Text="{Binding Telephone, Converter={StaticResource TelephoneAffiche}, Mode=OneWay}"/></StackPanel>
+                                                <Border Grid.Column="2" Background="{StaticResource BrosseAccentClair}" CornerRadius="12" Padding="8,4" VerticalAlignment="Center"><TextBlock Style="{StaticResource StyleLegende}" Text="{Binding PointsFidelite, StringFormat={}{0} pts, Mode=OneWay}"/></Border>
+                                            </Grid>
+                                        </Border>
+                                    </Button>
+                                </DataTemplate></ListBox.ItemTemplate>
+                            </ListBox>
+                            <controls:EtatVide Icone="{StaticResource IconeClients}" Titre="Aucun client trouvé" Message="Essayez un autre nom ou créez une fiche client." TexteAction="Nouveau client" CommandeAction="{Binding OuvrirNouveauClientCommand}" Visibility="{Binding Clients.Count, Converter={StaticResource ZeroVersVisibilite}}"/>
+                            <controls:IndicateurChargement EstActif="{Binding ChargementClient}" Message="Recherche des clients…"/>
+                        </Grid>
+                        <Grid Grid.Row="2" Margin="0,12,0,0">
+                            <Button Style="{StaticResource BoutonLien}" HorizontalAlignment="Left" Content="+ Nouveau client" Command="{Binding OuvrirNouveauClientCommand}"/>
+                            <Border Style="{StaticResource StyleCarte}" Padding="16" Background="{StaticResource BrosseFondApp}" Visibility="{Binding CreationClientVisible, Converter={StaticResource BoolVersVisibilite}}">
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource StyleEnteteSection}" Text="Nouveau client"/>
+                                    <controls:ChampTexte Libelle="Nom *" Placeholder="Nom complet" Texte="{Binding NomNouveauClient, UpdateSourceTrigger=PropertyChanged}" MessageErreur="{Binding ErreurNom}" LongueurMaximale="100" Margin="0,0,0,8"/>
+                                    <controls:ChampTexte Libelle="Téléphone *" Placeholder="+237 6XX XX XX XX" Texte="{Binding TelephoneNouveauClient, UpdateSourceTrigger=PropertyChanged}" MessageErreur="{Binding ErreurTelephone}" LongueurMaximale="20"/>
+                                    <CheckBox Content="Accepte de recevoir des messages WhatsApp (factures et rappels)" IsChecked="{Binding AccepteWhatsAppNouveauClient, Mode=TwoWay}" Margin="0,8,0,0"/>
+                                    <Button Style="{StaticResource BoutonLien}" HorizontalAlignment="Left" Content="{Binding TexteClientDoublon}" Command="{Binding UtiliserClientDoublonCommand}" Visibility="{Binding ClientDoublon, Converter={StaticResource NullInverseVersVisibilite}}"/>
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+                                        <Button Style="{StaticResource BoutonLien}" Content="Annuler" Command="{Binding AnnulerCreationClientCommand}"/>
+                                        <Button Style="{StaticResource BoutonPrimaire}" Content="Créer et choisir" Command="{Binding CreerClientCommand}" IsEnabled="{Binding ChargementClient, Converter={StaticResource InverseBool}}" Margin="8,0,0,0"/>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                    </Grid>
+                </Border>
+                <Border Grid.Column="2" Style="{StaticResource StyleCarte}" Padding="24" VerticalAlignment="Center" Visibility="{Binding ClientSelectionne, Converter={StaticResource BoolVersVisibilite}}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource StyleEnteteSection}" Text="Client sélectionné"/>
+                        <TextBlock Style="{StaticResource StyleTitre}" Text="{Binding NomClient, Mode=OneWay}"/>
+                        <TextBlock Style="{StaticResource StyleCorps}" Foreground="{StaticResource BrosseTexteSecondaire}" Margin="0,6,0,16" Text="{Binding TelephoneClient, Mode=OneWay}"/>
+                        <Border Background="{StaticResource BrosseAccentClair}" CornerRadius="12" Padding="10,6" HorizontalAlignment="Left"><TextBlock Style="{StaticResource StyleCorps}" Text="{Binding PointsClient, StringFormat={}{0} points fidélité, Mode=OneWay}"/></Border>
+                        <TextBlock Style="{StaticResource StyleLegende}" Margin="0,20,0,0" Text="Vous pourrez ajouter les articles à l'étape suivante."/>
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- Étape articles -->
+            <Grid Visibility="{Binding EstEtapeArticles, Converter={StaticResource BoolVersVisibilite}}">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="360"/><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                <Border Grid.Column="0" Style="{StaticResource StyleCarte}" Padding="20">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel>
+                        <TextBlock Style="{StaticResource StyleEnteteSection}" Text="Ajouter un article"/>
+                        <TextBlock Style="{StaticResource StyleLegende}" Text="Type de vêtement"/>
+                        <ComboBox x:Name="ChampTypeVetement" helpers:Focalisation.Revision="{Binding RevisionFocusType}" ItemsSource="{Binding TypesVetement}" SelectedItem="{Binding TypeVetementCourant}" DisplayMemberPath="Nom" Margin="0,4,0,12"/>
+                        <controls:ChampTexte Libelle="Précisez l'article" Placeholder="Ex. : robe de soirée" Texte="{Binding NomArticlePersonnalise, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" LongueurMaximale="60" Visibility="{Binding TypeVetementAutre, Converter={StaticResource BoolVersVisibilite}, Mode=OneWay}" Margin="0,0,0,10"/>
+                        <TextBlock Style="{StaticResource StyleLegende}" Text="Service"/>
+                        <ComboBox ItemsSource="{Binding Services}" SelectedItem="{Binding ServiceCourant}" DisplayMemberPath="Nom" Margin="0,4,0,8"/>
+                        <TextBlock Style="{StaticResource StyleCorps}" FontWeight="SemiBold" Text="{Binding TextePrix, Mode=OneWay}"/>
+                        <TextBlock Style="{StaticResource StyleLegende}" Foreground="{StaticResource BrosseTexteDangerAccessible}" Text="{Binding ErreurAjout, Mode=OneWay}" TextWrapping="Wrap" Margin="0,2,0,12"/>
+                        <TextBlock Style="{StaticResource StyleLegende}" Text="Quantité"/>
+                        <controls:Stepper Valeur="{Binding Quantite, Mode=TwoWay}" Margin="0,4,0,12"/>
+                        <controls:ChampTexte Libelle="Couleur" Placeholder="Ex. : Rouge" Texte="{Binding Couleur, UpdateSourceTrigger=PropertyChanged}" LongueurMaximale="40" Margin="0,0,0,10"/>
+                        <controls:ChampTexte Libelle="Remarque" Placeholder="Tache, bouton cassé…" Texte="{Binding RemarqueArticle, UpdateSourceTrigger=PropertyChanged}" LongueurMaximale="120" Margin="0,0,0,10"/>
+                        <Grid Margin="0,0,0,10"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <Button Style="{StaticResource BoutonSecondaire}" HorizontalAlignment="Left" Content="Ajouter une photo" Command="{Binding AjouterPhotoCommand}"/>
+                            <Border Grid.Column="1" Width="64" Height="64" CornerRadius="8" Background="{StaticResource BrosseFondApp}" Visibility="{Binding AfficherPhoto, Converter={StaticResource BoolVersVisibilite}}">
+                                <Grid><Image Source="{Binding Photo, Converter={StaticResource OctetsVersImage}, ConverterParameter=64}" Stretch="UniformToFill"/><Button Style="{StaticResource BoutonIconeRond}" Width="24" Height="24" Content="×" HorizontalAlignment="Right" VerticalAlignment="Top" Command="{Binding RetirerPhotoCommand}"/></Grid>
+                            </Border>
+                            <controls:IndicateurChargement Grid.ColumnSpan="2" EstActif="{Binding ChargementPhoto}" Message="Préparation de la photo…"/>
+                        </Grid>
+                        <TextBlock Style="{StaticResource StyleLegende}" Foreground="{StaticResource BrosseTexteDangerAccessible}" Text="{Binding ErreurPhoto, Mode=OneWay}" TextWrapping="Wrap"/>
+                        <Button Style="{StaticResource BoutonPrimaire}" Content="Ajouter à la commande" Command="{Binding AjouterLigneCommand}" IsEnabled="{Binding PeutAjouterLigne}" Margin="0,8,0,0"/>
+                    </StackPanel></ScrollViewer>
+                </Border>
+                <Border Grid.Column="2" Style="{StaticResource StyleCarte}" Padding="20">
+                    <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                        <Grid Grid.Row="0" Margin="0,0,0,12"><TextBlock Style="{StaticResource StyleEnteteSection}" Text="Articles de la commande"/><TextBlock Style="{StaticResource StyleLegende}" HorizontalAlignment="Right" Text="{Binding TexteCompteur, Mode=OneWay}"/></Grid>
+                        <Grid Grid.Row="1">
+                            <DataGrid ItemsSource="{Binding Brouillon.Lignes}" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column" CanUserAddRows="False" RowHeight="56" GridLinesVisibility="None">
+                                <DataGrid.Columns>
+                                    <DataGridTemplateColumn Header="ARTICLE" Width="2*"><DataGridTemplateColumn.CellTemplate><DataTemplate><TextBlock Style="{StaticResource StyleCorps}" FontWeight="SemiBold" Text="{Binding Libelle, Mode=OneWay}" VerticalAlignment="Center" TextWrapping="Wrap"/></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
+                                    <DataGridTemplateColumn Header="DÉTAILS" Width="1.5*"><DataGridTemplateColumn.CellTemplate><DataTemplate><TextBlock Style="{StaticResource StyleLegende}" Text="{Binding Details, Mode=OneWay}" VerticalAlignment="Center" TextWrapping="Wrap"/></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
+                                    <DataGridTemplateColumn Header="SOUS-TOTAL" Width="*"><DataGridTemplateColumn.CellTemplate><DataTemplate><TextBlock Style="{StaticResource StyleCorps}" Text="{Binding SousTotal, Converter={StaticResource MonnaieAffiche}, Mode=OneWay}" VerticalAlignment="Center"/></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
+                                    <DataGridTemplateColumn Header="PHOTO" Width="60"><DataGridTemplateColumn.CellTemplate><DataTemplate><Button Style="{StaticResource BoutonLien}" Command="{Binding DataContext.OuvrirPhotoCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding Photo}"><Image Width="32" Height="32" Source="{Binding Photo, Converter={StaticResource OctetsVersImage}, ConverterParameter=48}"/></Button></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
+                                    <DataGridTemplateColumn Header="" Width="72"><DataGridTemplateColumn.CellTemplate><DataTemplate><Button Style="{StaticResource BoutonLien}" Foreground="{StaticResource BrosseTexteDangerAccessible}" Content="Retirer" ToolTip="Retirer cet article" Command="{Binding DataContext.RetirerLigneCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"/></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                            <controls:EtatVide Icone="{StaticResource IconeBoiteVide}" Titre="Aucun article pour le moment" Message="Ajoutez les vêtements confiés par le client." Visibility="{Binding AfficherLignes, Converter={StaticResource InverseBoolVersVisibilite}}"/>
+                        </Grid>
+                        <Grid Grid.Row="2" Margin="0,12,0,0"><TextBlock Style="{StaticResource StyleLegende}" Text="TOTAL INDICATIF"/><TextBlock x:Name="TotalArticles" Style="{StaticResource StyleTitre}" FontWeight="Bold" HorizontalAlignment="Right" Text="{Binding TotalBrutTexte, Mode=OneWay}"/></Grid>
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <!-- Étape récapitulatif et succès -->
+            <Grid Visibility="{Binding EstEtapeRecapitulatif, Converter={StaticResource BoolVersVisibilite}}">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="1.1*"/><ColumnDefinition Width="16"/><ColumnDefinition Width="0.9*"/></Grid.ColumnDefinitions>
+                <ScrollViewer Grid.Column="0" VerticalScrollBarVisibility="Auto"><StackPanel>
+                    <Border Style="{StaticResource StyleCarte}" Padding="18"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><StackPanel><TextBlock Style="{StaticResource StyleLegende}" Text="CLIENT"/><TextBlock Style="{StaticResource StyleCorps}" FontWeight="SemiBold" Text="{Binding NomClient, Mode=OneWay}"/><TextBlock Style="{StaticResource StyleLegende}" Text="{Binding TelephoneClient, Mode=OneWay}"/></StackPanel><Button Grid.Column="1" Style="{StaticResource BoutonLien}" Content="Changer" Command="{Binding ChangerClientCommand}"/></Grid></Border>
+                    <Border Style="{StaticResource StyleCarte}" Padding="18" Margin="0,12"><StackPanel><TextBlock Style="{StaticResource StyleEnteteSection}" Text="Articles déposés"/><ItemsControl ItemsSource="{Binding Brouillon.Lignes}"><ItemsControl.ItemTemplate><DataTemplate><Grid Margin="0,4"><Grid.ColumnDefinitions><ColumnDefinition Width="40"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><Image Width="32" Height="32" Source="{Binding Photo, Converter={StaticResource OctetsVersImage}, ConverterParameter=48}" Stretch="UniformToFill"/><StackPanel Grid.Column="1"><TextBlock Style="{StaticResource StyleCorps}" Text="{Binding Libelle, Mode=OneWay}"/><TextBlock Style="{StaticResource StyleLegende}" Text="{Binding Details, Mode=OneWay}"/></StackPanel><TextBlock Grid.Column="2" Style="{StaticResource StyleCorps}" Text="{Binding SousTotal, Converter={StaticResource MonnaieAffiche}, Mode=OneWay}" VerticalAlignment="Center"/></Grid></DataTemplate></ItemsControl.ItemTemplate></ItemsControl></StackPanel></Border>
+                    <Border Style="{StaticResource StyleCarte}" Padding="18"><StackPanel><TextBlock Style="{StaticResource StyleEnteteSection}" Text="Options"/><ToggleButton Style="{StaticResource InterrupteurDepot}" Content="Commande urgente" IsChecked="{Binding Brouillon.Urgent, Mode=TwoWay}"/><TextBlock Style="{StaticResource StyleLegende}" Margin="0,4,0,12" Text="{Binding TexteUrgence, Mode=OneWay}" Visibility="{Binding Brouillon.Urgent, Converter={StaticResource BoolVersVisibilite}}"/>
+                        <CheckBox Content="Envoyer la facture par WhatsApp" IsChecked="{Binding EnvoyerFactureWhatsApp, Mode=TwoWay}" IsEnabled="{Binding PeutEnvoyerFactureWhatsApp}" Margin="0,4,0,4"/>
+                        <StackPanel Orientation="Horizontal"><TextBlock Text="Le client n'a pas encore accepté" Foreground="{StaticResource BrosseTexteSecondaire}" Visibility="{Binding ClientAccepteWhatsApp, Converter={StaticResource InverseBoolVersVisibilite}}"/><Button Style="{StaticResource BoutonLien}" Content="Le client accepte" Command="{Binding ConsentementWhatsAppCommand}" Visibility="{Binding ClientAccepteWhatsApp, Converter={StaticResource InverseBoolVersVisibilite}}"/></StackPanel>
+                        <ToggleButton Style="{StaticResource InterrupteurDepot}" Content="{Binding TexteInterrupteurFidelite}" IsChecked="{Binding UtiliserPointsFidelite, Mode=TwoWay}" IsEnabled="{Binding PeutUtiliserFidelite}"/>
+                        <TextBlock Style="{StaticResource StyleLegende}" Margin="0,4,0,0" Text="{Binding TexteRemise, Mode=OneWay}"/>
+                        <TextBlock Style="{StaticResource StyleLegende}" Text="{Binding PointsAvantRemise, StringFormat=Encore {0} points avant une remise fidélité, Mode=OneWay}" Visibility="{Binding PeutUtiliserFidelite, Converter={StaticResource InverseBoolVersVisibilite}}"/>
+                        <TextBlock Style="{StaticResource StyleCorps}" FontWeight="SemiBold" Margin="0,12,0,0" Text="{Binding DatePrevueTexte, StringFormat=Date prévue : {0}, Mode=OneWay}"/>
+                        <controls:ChampTexte Libelle="Remarque générale" Placeholder="Consignes particulières pour la commande" PlusieursLignes="True" Texte="{Binding Brouillon.Remarque, UpdateSourceTrigger=PropertyChanged}" LongueurMaximale="250" Margin="0,12,0,0"/>
+                    </StackPanel></Border>
+                </StackPanel></ScrollViewer>
+                <Border Grid.Column="2" Style="{StaticResource StyleCarte}" Padding="24" VerticalAlignment="Center"><StackPanel>
+                    <TextBlock Style="{StaticResource StyleEnteteSection}" Text="Détail du prix"/>
+                    <Grid Margin="0,8"><TextBlock Style="{StaticResource StyleCorps}" Text="Sous-total"/><TextBlock Style="{StaticResource StyleCorps}" HorizontalAlignment="Right" Text="{Binding SousTotalTexte, Mode=OneWay}"/></Grid>
+                    <TextBlock Style="{StaticResource StyleLegende}" Text="Commande urgente" Visibility="{Binding Brouillon.Urgent, Converter={StaticResource BoolVersVisibilite}}"/>
+                    <TextBlock Style="{StaticResource StyleLegende}" Text="{Binding TexteRemise, Mode=OneWay}"/>
+                    <Border Height="1" Background="{StaticResource BrosseBordure}" Margin="0,16"/>
+                    <TextBlock Style="{StaticResource StyleLegende}" Text="TOTAL À PAYER"/>
+                    <TextBlock Style="{StaticResource StyleTitre}" FontWeight="Bold" Foreground="{StaticResource BrosseAccentSurvol}" Text="{Binding TotalTexte, Mode=OneWay}"/>
+                    <Border Background="{StaticResource BrosseDangerClair}" BorderBrush="{StaticResource BrosseDanger}" BorderThickness="1" CornerRadius="8" Padding="12" Margin="0,16,0,0" Visibility="{Binding ErreurDepot, Converter={StaticResource ErreurVersVisibilite}}"><TextBlock Style="{StaticResource StyleCorps}" Foreground="{StaticResource BrosseTexteDangerAccessible}" Text="{Binding ErreurDepot, Mode=OneWay}" TextWrapping="Wrap"/></Border>
+                </StackPanel></Border>
+            </Grid>
+            <Border Style="{StaticResource StyleCarte}" Padding="32" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="620" Visibility="{Binding Succes, Converter={StaticResource BoolVersVisibilite}}">
+                <StackPanel x:Name="PanelSucces" HorizontalAlignment="Center"><controls:SuccesAnimation Width="76" Height="76" Jouer="{Binding Succes}"/>
+                    <StackPanel x:Name="ContenuSucces"><TextBlock Style="{StaticResource StyleTitre}" Text="Dépôt enregistré" HorizontalAlignment="Center" Margin="0,16,0,4"/><TextBlock Style="{StaticResource StyleLegende}" Text="{Binding NomClient, Mode=OneWay}" HorizontalAlignment="Center"/><TextBlock Style="{StaticResource StyleTitre}" Foreground="{StaticResource BrosseAccentSurvol}" Text="{Binding NumeroTicket, Mode=OneWay}" HorizontalAlignment="Center" Margin="0,16,0,8"/><TextBlock Style="{StaticResource StyleCorps}" FontWeight="SemiBold" Text="{Binding TotalSucces, Mode=OneWay}" HorizontalAlignment="Center"/><TextBlock Style="{StaticResource StyleLegende}" Text="{Binding DateSucces, StringFormat=Prête le {0}, Mode=OneWay}" HorizontalAlignment="Center" Margin="0,4,0,18"/>
+                    <TextBlock Text="{Binding EtatWhatsApp, Mode=OneWay}" TextWrapping="Wrap" HorizontalAlignment="Center" Margin="0,0,0,10"/>
+                    <WrapPanel HorizontalAlignment="Center"><Button Style="{StaticResource BoutonPrimaire}" Content="Imprimer le ticket" Command="{Binding ImprimerTicketCommand}" Margin="4"/><Button Style="{StaticResource BoutonSecondaire}" Content="Facture PDF" Command="{Binding FactureCommand}" IsEnabled="{Binding FactureEnCours, Converter={StaticResource InverseBool}}" Visibility="{Binding PeutVoirFacture, Converter={StaticResource BoolVersVisibilite}}" Margin="4"/><Button Style="{StaticResource BoutonSecondaire}" Content="Envoyer par WhatsApp" Command="{Binding EnvoyerFactureWhatsAppCommand}" Visibility="{Binding EstModeApiWhatsApp, Converter={StaticResource InverseBoolVersVisibilite}}" Margin="4"/><Button Style="{StaticResource BoutonSecondaire}" Content="Réessayer" Command="{Binding EnvoyerFactureWhatsAppCommand}" Visibility="{Binding EstModeApiWhatsApp, Converter={StaticResource BoolVersVisibilite}}" Margin="4"/><Button Style="{StaticResource BoutonSecondaire}" Content="Voir dans Commandes" Command="{Binding VoirCommandesCommand}" Margin="4"/><Button Style="{StaticResource BoutonLien}" Content="Nouveau dépôt" Command="{Binding NouveauDepotCommand}" Margin="4"/></WrapPanel>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+            <Border Grid.Row="0" Grid.RowSpan="4" VerticalAlignment="Top" Background="{StaticResource BrosseDangerClair}" BorderBrush="{StaticResource BrosseDanger}" BorderThickness="1" CornerRadius="8" Padding="12" Visibility="{Binding AfficherErreurChargement, Converter={StaticResource BoolVersVisibilite}}"><DockPanel><Button DockPanel.Dock="Right" Style="{StaticResource BoutonSecondaire}" Content="Réessayer" Command="{Binding ReessayerCommand}"/><TextBlock Style="{StaticResource StyleCorps}" Foreground="{StaticResource BrosseTexteDangerAccessible}" Text="{Binding ErreurChargement, Mode=OneWay}" VerticalAlignment="Center" Margin="0,0,12,0"/></DockPanel></Border>
+            <Border Grid.Row="0" Grid.RowSpan="4" VerticalAlignment="Top" Background="{StaticResource BrosseDangerClair}" BorderBrush="{StaticResource BrosseDanger}" BorderThickness="1" CornerRadius="8" Padding="12" Visibility="{Binding AfficherErreurCatalogue, Converter={StaticResource BoolVersVisibilite}}"><DockPanel><Button DockPanel.Dock="Right" Style="{StaticResource BoutonSecondaire}" Content="Réessayer" Command="{Binding ReessayerCommand}"/><TextBlock Style="{StaticResource StyleCorps}" Foreground="{StaticResource BrosseTexteDangerAccessible}" Text="{Binding ErreurCatalogue, Mode=OneWay}" VerticalAlignment="Center" Margin="0,0,12,0"/></DockPanel></Border>
+        </Grid>
+        <Grid Grid.Row="3" Margin="0,12,0,0">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+            <Button Style="{StaticResource BoutonLien}" HorizontalAlignment="Left" Content="Annuler le dépôt" Command="{Binding AnnulerDepotCommand}"/>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Visibility="{Binding AfficherResume, Converter={StaticResource BoolVersVisibilite}}"><TextBlock Style="{StaticResource StyleLegende}" Text="{Binding TexteCompteur, Mode=OneWay}"/><TextBlock Style="{StaticResource StyleCorps}" FontWeight="SemiBold" Margin="8,0,0,0" Text="{Binding TotalBrutTexte, Mode=OneWay}"/></StackPanel>
+            <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="16,0,0,0" Visibility="{Binding Succes, Converter={StaticResource InverseBoolVersVisibilite}}">
+                <Button Style="{StaticResource BoutonSecondaire}" Content="Retour" Command="{Binding RetourCommand}" Margin="0,0,8,0"/>
+                <Button Style="{StaticResource BoutonPrimaire}" Content="{Binding TexteBoutonSuivant}" Command="{Binding SuivantCommand}" IsEnabled="{Binding PeutAvancer}" ToolTip="{Binding ExplicationSuivant}"/>
+            </StackPanel>
+        </Grid>
+        <controls:IndicateurChargement Grid.RowSpan="4" EstActif="{Binding EnvoiEnCours}" Message="Enregistrement du dépôt…"/>
+        <controls:IndicateurChargement Grid.RowSpan="4" EstActif="{Binding ChargementCatalogue}" Message="Chargement des tarifs…"/>
+    </Grid>
+</UserControl>
