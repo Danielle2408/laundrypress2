@@ -1,0 +1,565 @@
+<UserControl x:Class="Laundrypress.App.Views.TarifsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:Laundrypress.App.Controls"
+             xmlns:helpers="clr-namespace:Laundrypress.App.Helpers">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolVersVisibilite" />
+
+        <!-- Style de liste moderne sans surlignage bleu système -->
+        <Style x:Key="StyleListeCatalogue" TargetType="ListBox">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBox">
+                        <ScrollViewer Focusable="False" Padding="0,0,4,0">
+                            <ItemsPresenter />
+                        </ScrollViewer>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="StyleElementListeCatalogue" TargetType="ListBoxItem">
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Margin" Value="0,0,0,8" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="Fond"
+                                Background="{StaticResource BrosseCarte}"
+                                BorderBrush="{StaticResource BrosseBordure}"
+                                BorderThickness="1"
+                                CornerRadius="8"
+                                Padding="14,12"
+                                SnapsToDevicePixels="True">
+                            <ContentPresenter />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Fond" Property="Background" Value="{StaticResource BrosseFondSurvol}" />
+                                <Setter TargetName="Fond" Property="BorderBrush" Value="{StaticResource BrosseBordureSurvol}" />
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Fond" Property="Background" Value="{StaticResource BrossePrimaireClair}" />
+                                <Setter TargetName="Fond" Property="BorderBrush" Value="{StaticResource BrosseAccentSurvol}" />
+                                <Setter TargetName="Fond" Property="BorderThickness" Value="1.5" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Modèle d'affichage d'une cellule de la grille des prix -->
+        <DataTemplate x:Key="TemplateCelluleAffichage">
+            <Border Padding="12,0"
+                    MinHeight="46"
+                    SnapsToDevicePixels="True">
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Setter Property="Background" Value="Transparent" />
+                        <Setter Property="BorderBrush" Value="Transparent" />
+                        <Setter Property="BorderThickness" Value="0" />
+                        <Setter Property="ToolTip" Value="{x:Null}" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding ServiceActif}" Value="False">
+                                <Setter Property="Background" Value="{StaticResource BrosseFondDesactive}" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding EstModifiee}" Value="True">
+                                <Setter Property="Background" Value="{StaticResource BrosseAccentClair}" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding AUneErreur}" Value="True">
+                                <Setter Property="Background" Value="{StaticResource BrosseDangerClair}" />
+                                <Setter Property="BorderBrush" Value="{StaticResource BrosseDanger}" />
+                                <Setter Property="BorderThickness" Value="1.5" />
+                                <Setter Property="ToolTip" Value="{Binding MessageErreur}" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+
+                <TextBlock HorizontalAlignment="Right"
+                           VerticalAlignment="Center"
+                           Text="{Binding TexteAffiche, Mode=OneWay}">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock" BasedOn="{StaticResource StyleCorps}">
+                            <Setter Property="Foreground" Value="{StaticResource BrosseTexte}" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding ServiceActif}" Value="False">
+                                    <Setter Property="Foreground" Value="{StaticResource BrosseTexteDiscret}" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding EstVide}" Value="True">
+                                    <Setter Property="Foreground" Value="{StaticResource BrosseTexteDiscret}" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding AUneErreur}" Value="True">
+                                    <Setter Property="Foreground" Value="{StaticResource BrosseDanger}" />
+                                    <Setter Property="FontWeight" Value="SemiBold" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+            </Border>
+        </DataTemplate>
+
+        <!-- Modèle d'édition en ligne d'une cellule (TextBox compact stylé) -->
+        <DataTemplate x:Key="TemplateCelluleEdition">
+            <Grid Margin="4,3">
+                <TextBox Text="{Binding TexteSaisie, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                         helpers:ProprietesStyle.EnErreur="{Binding AUneErreur}"
+                         Height="34"
+                         Padding="8,0"
+                         HorizontalContentAlignment="Right"
+                         ToolTip="{Binding MessageErreur}"
+                         Loaded="CelluleEditionTextBox_Loaded"
+                         PreviewKeyDown="CelluleEditionTextBox_PreviewKeyDown" />
+            </Grid>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <Grid x:Name="ConteneurPrincipal">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- En-tête de page -->
+        <Grid Grid.Row="0" Margin="0,0,0,16">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <StackPanel Grid.Column="0">
+                <TextBlock Style="{StaticResource StyleTitre}" Text="Tarifs et services" />
+                <TextBlock Style="{StaticResource StyleLegende}"
+                           Margin="0,4,0,0">
+                    <Run Text="Gestion des prestations, des types de vêtements et des prix unitaires en " />
+                    <Run Text="{Binding Devise, Mode=OneWay}" FontWeight="SemiBold" />
+                </TextBlock>
+            </StackPanel>
+        </Grid>
+
+        <!-- Corps principal avec voile de chargement et gestion base injoignable -->
+        <Grid Grid.Row="1">
+            <!-- Bandeau base injoignable avec bouton Réessayer -->
+            <Border Style="{StaticResource StyleCarte}"
+                    VerticalAlignment="Top"
+                    BorderBrush="{StaticResource BrosseDanger}"
+                    Background="{StaticResource BrosseDangerClair}"
+                    Visibility="{Binding AErreurChargement, Converter={StaticResource BoolVersVisibilite}}">
+                <StackPanel HorizontalAlignment="Center" Margin="0,8">
+                    <TextBlock Style="{StaticResource StyleCorps}"
+                               Foreground="{StaticResource BrosseTexteDangerAccessible}"
+                               FontWeight="SemiBold"
+                               HorizontalAlignment="Center"
+                               Margin="0,0,0,12"
+                               Text="{Binding ErreurChargement, Mode=OneWay}" />
+                    <Button Style="{StaticResource BoutonSecondaire}"
+                            HorizontalAlignment="Center"
+                            Content="Réessayer"
+                            Command="{Binding RechargerCommand}" />
+                </StackPanel>
+            </Border>
+
+            <!-- Trois onglets principaux (visibilité gérée par le style pour éviter toute priorité locale) -->
+            <TabControl x:Name="OngletsTarifs">
+                <TabControl.Style>
+                    <Style TargetType="TabControl" BasedOn="{StaticResource {x:Type TabControl}}">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding AErreurChargement}" Value="True">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TabControl.Style>
+
+                <!-- ==================== ONGLET 1 : SERVICES ==================== -->
+                <TabItem Header="Services">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="1.2*" />
+                            <ColumnDefinition Width="16" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Liste des services (actifs en premier) -->
+                        <Border Grid.Column="0" Style="{StaticResource StyleCarte}">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="*" />
+                                </Grid.RowDefinitions>
+
+                                <TextBlock Grid.Row="0"
+                                           Style="{StaticResource StyleCorps}"
+                                           FontWeight="SemiBold"
+                                           Margin="0,0,0,16"
+                                           Text="Catalogue des services" />
+
+                                <ListBox Grid.Row="1"
+                                         Style="{StaticResource StyleListeCatalogue}"
+                                         ItemContainerStyle="{StaticResource StyleElementListeCatalogue}"
+                                         ItemsSource="{Binding Services}"
+                                         SelectedItem="{Binding ServiceSelectionne}">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="12" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+
+                                                <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                                    <TextBlock Style="{StaticResource StyleCorps}"
+                                                               FontWeight="SemiBold"
+                                                               TextTrimming="CharacterEllipsis"
+                                                               Text="{Binding Nom, Mode=OneWay}" />
+                                                    <TextBlock Style="{StaticResource StyleLegende}"
+                                                               Margin="0,2,0,0"
+                                                               TextTrimming="CharacterEllipsis"
+                                                               Text="{Binding Description, Mode=OneWay}"
+                                                               Visibility="{Binding ADonneesDescription, Converter={StaticResource BoolVersVisibilite}}" />
+                                                </StackPanel>
+
+                                                <!-- Pastille Actif (vert) / Désactivé (gris) -->
+                                                <Border Grid.Column="2"
+                                                        CornerRadius="12"
+                                                        BorderThickness="1"
+                                                        Padding="10,4"
+                                                        VerticalAlignment="Center">
+                                                    <Border.Style>
+                                                        <Style TargetType="Border">
+                                                            <Setter Property="Background" Value="{StaticResource BrosseFondDesactive}" />
+                                                            <Setter Property="BorderBrush" Value="{StaticResource BrosseBordure}" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding Actif}" Value="True">
+                                                                    <Setter Property="Background" Value="{StaticResource BrosseSuccesClair}" />
+                                                                    <Setter Property="BorderBrush" Value="{StaticResource BrosseSucces}" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Border.Style>
+
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <Ellipse Width="7" Height="7" Margin="0,0,6,0" VerticalAlignment="Center">
+                                                            <Ellipse.Style>
+                                                                <Style TargetType="Ellipse">
+                                                                    <Setter Property="Fill" Value="{StaticResource BrosseTexteDiscret}" />
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding Actif}" Value="True">
+                                                                            <Setter Property="Fill" Value="{StaticResource BrosseSucces}" />
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </Ellipse.Style>
+                                                        </Ellipse>
+                                                        <TextBlock FontWeight="SemiBold"
+                                                                   Text="{Binding LibelleStatut, Mode=OneWay}">
+                                                            <TextBlock.Style>
+                                                                <Style TargetType="TextBlock" BasedOn="{StaticResource StyleLegende}">
+                                                                    <Setter Property="Foreground" Value="{StaticResource BrosseTexteSecondaire}" />
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding Actif}" Value="True">
+                                                                            <Setter Property="Foreground" Value="{StaticResource BrosseSucces}" />
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </TextBlock.Style>
+                                                        </TextBlock>
+                                                    </StackPanel>
+                                                </Border>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+
+                                <controls:EtatVide Grid.Row="1"
+                                                   Icone="{StaticResource IconeTarifs}"
+                                                   Titre="Aucun service enregistré"
+                                                   Message="Ajoutez un premier service (ex. Lavage, Repassage) dans le formulaire à droite."
+                                                   TexteAction="Nouveau service"
+                                                   CommandeAction="{Binding NouveauServiceCommand}"
+                                                   Visibility="{Binding ListeServicesVide, Converter={StaticResource BoolVersVisibilite}}" />
+                            </Grid>
+                        </Border>
+
+                        <!-- Formulaire d'ajout / édition d'un service -->
+                        <Border Grid.Column="2" Style="{StaticResource StyleCarte}" VerticalAlignment="Top">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource StyleCorps}"
+                                           FontWeight="SemiBold"
+                                           Margin="0,0,0,16"
+                                           Text="{Binding TitreFormulaireService, Mode=OneWay}" />
+
+                                <controls:ChampTexte x:Name="ChampNomService"
+                                                     Libelle="Nom du service"
+                                                     Placeholder="ex. Nettoyage à sec"
+                                                     Texte="{Binding NomService}"
+                                                     MessageErreur="{Binding ErreurNomService}"
+                                                     Margin="0,0,0,14" />
+
+                                <controls:ChampTexte Libelle="Description"
+                                                     Placeholder="Précisions optionnelles (max 200 car.)"
+                                                     Texte="{Binding DescriptionService}"
+                                                     MessageErreur="{Binding ErreurDescriptionService}"
+                                                     Margin="0,0,0,14" />
+
+                                <CheckBox Content="Service actif (visible lors d'un nouveau dépôt)"
+                                          IsChecked="{Binding ServiceActif}"
+                                          IsEnabled="{Binding PeutModifierEtatService}"
+                                          Margin="0,0,0,16" />
+
+                                <!-- Bandeau d'erreur du formulaire (ex. dernier service actif) -->
+                                <Border Background="{StaticResource BrosseDangerClair}"
+                                        BorderBrush="{StaticResource BrosseDanger}"
+                                        BorderThickness="1"
+                                        CornerRadius="8"
+                                        Padding="12,10"
+                                        Margin="0,0,0,16"
+                                        Visibility="{Binding AErreurFormulaireService, Converter={StaticResource BoolVersVisibilite}}">
+                                    <TextBlock Style="{StaticResource StyleCorps}"
+                                               Foreground="{StaticResource BrosseTexteDangerAccessible}"
+                                               FontWeight="SemiBold"
+                                               Text="{Binding ErreurFormulaireService, Mode=OneWay}" />
+                                </Border>
+
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                    <Button Style="{StaticResource BoutonSecondaire}"
+                                            Content="Nouveau"
+                                            Command="{Binding NouveauServiceCommand}"
+                                            Margin="0,0,8,0" />
+                                    <Button Style="{StaticResource BoutonPrimaire}"
+                                            Content="Enregistrer"
+                                            Command="{Binding EnregistrerServiceCommand}" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </TabItem>
+
+                <!-- ==================== ONGLET 2 : TYPES DE VÊTEMENTS ==================== -->
+                <TabItem Header="Types de vêtements">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="1.2*" />
+                            <ColumnDefinition Width="16" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Liste des types de vêtements -->
+                        <Border Grid.Column="0" Style="{StaticResource StyleCarte}">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="*" />
+                                </Grid.RowDefinitions>
+
+                                <TextBlock Grid.Row="0"
+                                           Style="{StaticResource StyleCorps}"
+                                           FontWeight="SemiBold"
+                                           Margin="0,0,0,16"
+                                           Text="Types de vêtements" />
+
+                                <ListBox Grid.Row="1"
+                                         Style="{StaticResource StyleListeCatalogue}"
+                                         ItemContainerStyle="{StaticResource StyleElementListeCatalogue}"
+                                         ItemsSource="{Binding TypesVetement}"
+                                         SelectedItem="{Binding TypeSelectionne}">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Style="{StaticResource StyleCorps}"
+                                                       FontWeight="SemiBold"
+                                                       Text="{Binding Nom, Mode=OneWay}" />
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+
+                                <controls:EtatVide Grid.Row="1"
+                                                   Icone="{StaticResource IconeBoiteVide}"
+                                                   Titre="Aucun type de vêtement"
+                                                   Message="Ajoutez vos catégories de linge (Chemise, Pantalon, Costume...) à droite."
+                                                   Visibility="{Binding ListeTypesVide, Converter={StaticResource BoolVersVisibilite}}" />
+                            </Grid>
+                        </Border>
+
+                        <!-- Formulaire d'ajout / renommage -->
+                        <Border Grid.Column="2" Style="{StaticResource StyleCarte}" VerticalAlignment="Top">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource StyleCorps}"
+                                           FontWeight="SemiBold"
+                                           Margin="0,0,0,16"
+                                           Text="Ajouter ou renommer un type" />
+
+                                <controls:ChampTexte Libelle="Nom du type"
+                                                     Placeholder="ex. Chemise, Costume, Drap"
+                                                     Texte="{Binding NomTypeVetement}"
+                                                     MessageErreur="{Binding ErreurNomType}"
+                                                     Margin="0,0,0,16" />
+
+                                <Border Background="{StaticResource BrosseDangerClair}"
+                                        BorderBrush="{StaticResource BrosseDanger}"
+                                        BorderThickness="1"
+                                        CornerRadius="8"
+                                        Padding="12,10"
+                                        Margin="0,0,0,16"
+                                        Visibility="{Binding AErreurFormulaireType, Converter={StaticResource BoolVersVisibilite}}">
+                                    <TextBlock Style="{StaticResource StyleCorps}"
+                                               Foreground="{StaticResource BrosseTexteDangerAccessible}"
+                                               FontWeight="SemiBold"
+                                               Text="{Binding ErreurFormulaireType, Mode=OneWay}" />
+                                </Border>
+
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,0,16">
+                                    <Button Style="{StaticResource BoutonSecondaire}"
+                                            Content="Renommer"
+                                            Command="{Binding RenommerTypeCommand}"
+                                            Margin="0,0,8,0" />
+                                    <Button Style="{StaticResource BoutonPrimaire}"
+                                            Content="Ajouter"
+                                            Command="{Binding AjouterTypeCommand}" />
+                                </StackPanel>
+
+                                <Border Background="{StaticResource BrosseFondApp}"
+                                        BorderBrush="{StaticResource BrosseBordure}"
+                                        BorderThickness="1"
+                                        CornerRadius="8"
+                                        Padding="12,10">
+                                    <TextBlock Style="{StaticResource StyleLegende}"
+                                               Text="Un type ne peut pas être supprimé : il apparaît dans l'historique des commandes." />
+                                </Border>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </TabItem>
+
+                <!-- ==================== ONGLET 3 : GRILLE DES PRIX ==================== -->
+                <TabItem Header="Grille des prix">
+                    <Border Style="{StaticResource StyleCarte}">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+
+                            <!-- Bandeau modifications en attente + boutons d'action -->
+                            <Grid Grid.Row="0" Margin="0,0,0,16">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+
+                                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Border Background="{StaticResource BrosseAccentClair}"
+                                            BorderBrush="{StaticResource BrosseAccentSurvol}"
+                                            BorderThickness="1"
+                                            CornerRadius="8"
+                                            Padding="12,6"
+                                            Margin="0,0,12,0"
+                                            Visibility="{Binding AModifications, Converter={StaticResource BoolVersVisibilite}}">
+                                        <TextBlock Style="{StaticResource StyleCorps}"
+                                                   FontWeight="SemiBold"
+                                                   Foreground="{StaticResource BrosseTexte}"
+                                                   Text="{Binding TexteModifications, Mode=OneWay}" />
+                                    </Border>
+
+                                    <Border Background="{StaticResource BrosseDangerClair}"
+                                            BorderBrush="{StaticResource BrosseDanger}"
+                                            BorderThickness="1"
+                                            CornerRadius="8"
+                                            Padding="12,6"
+                                            Visibility="{Binding AUneErreurGrille, Converter={StaticResource BoolVersVisibilite}}">
+                                        <TextBlock Style="{StaticResource StyleCorps}"
+                                                   FontWeight="SemiBold"
+                                                   Foreground="{StaticResource BrosseTexteDangerAccessible}"
+                                                   Text="Montant invalide dans la grille" />
+                                    </Border>
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                    <Button Style="{StaticResource BoutonSecondaire}"
+                                            Content="Annuler les modifications"
+                                            Command="{Binding AnnulerGrilleCommand}"
+                                            Margin="0,0,8,0" />
+                                    <Button Style="{StaticResource BoutonPrimaire}"
+                                            Content="Enregistrer les modifications"
+                                            Command="{Binding EnregistrerGrilleCommand}" />
+                                </StackPanel>
+                            </Grid>
+
+                            <!-- Tableau matriciel généré dynamiquement -->
+                            <DataGrid x:Name="GrilleTarifsDataGrid"
+                                      Grid.Row="1"
+                                      ItemsSource="{Binding LignesGrille}"
+                                      IsReadOnly="False"
+                                      SelectionUnit="Cell"
+                                      CanUserSortColumns="False"
+                                      CanUserReorderColumns="False"
+                                      FrozenColumnCount="1"
+                                      HorizontalScrollBarVisibility="Auto"
+                                      VerticalScrollBarVisibility="Auto"
+                                      CellEditEnding="GrilleTarifsDataGrid_CellEditEnding">
+                                <DataGrid.CellStyle>
+                                    <Style TargetType="DataGridCell">
+                                        <Setter Property="FontFamily" Value="{StaticResource PolicePrincipale}" />
+                                        <Setter Property="FontSize" Value="14" />
+                                        <Setter Property="Foreground" Value="{StaticResource BrosseTexte}" />
+                                        <Setter Property="Background" Value="Transparent" />
+                                        <Setter Property="BorderBrush" Value="{StaticResource BrosseSeparateur}" />
+                                        <Setter Property="BorderThickness" Value="0,0,1,0" />
+                                        <Setter Property="Padding" Value="0" />
+                                        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                        <Setter Property="VerticalContentAlignment" Value="Stretch" />
+                                        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+                                        <EventSetter Event="PreviewMouseLeftButtonDown" Handler="DataGridCell_PreviewMouseLeftButtonDown" />
+                                        <Setter Property="Template">
+                                            <Setter.Value>
+                                                <ControlTemplate TargetType="DataGridCell">
+                                                    <Border Background="{TemplateBinding Background}"
+                                                            BorderBrush="{TemplateBinding BorderBrush}"
+                                                            BorderThickness="{TemplateBinding BorderThickness}"
+                                                            Padding="{TemplateBinding Padding}">
+                                                        <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Stretch" />
+                                                    </Border>
+                                                </ControlTemplate>
+                                            </Setter.Value>
+                                        </Setter>
+                                    </Style>
+                                </DataGrid.CellStyle>
+                            </DataGrid>
+
+                            <controls:EtatVide Grid.Row="1"
+                                               Icone="{StaticResource IconeTarifs}"
+                                               Titre="Grille indisponible"
+                                               Message="Ajoutez au moins un service et un type de vêtement pour définir vos tarifs."
+                                               Visibility="{Binding GrilleVide, Converter={StaticResource BoolVersVisibilite}}" />
+
+                            <!-- Légende sous le tableau -->
+                            <TextBlock Grid.Row="2"
+                                       Style="{StaticResource StyleLegende}"
+                                       Margin="0,12,0,0"
+                                       Text="{Binding LegendeGrille, Mode=OneWay}" />
+
+                            <!-- Voile d'attente pendant l'enregistrement transactionnel -->
+                            <controls:IndicateurChargement Grid.RowSpan="3"
+                                                           EstActif="{Binding EnregistrementGrilleEnCours}"
+                                                           Message="Enregistrement des tarifs en cours…" />
+                        </Grid>
+                    </Border>
+                </TabItem>
+            </TabControl>
+
+            <!-- Indicateur d'attente lors du chargement initial ou de l'enregistrement -->
+            <controls:IndicateurChargement EstActif="{Binding EstChargement}"
+                                           Message="Chargement du catalogue et des tarifs…" />
+        </Grid>
+    </Grid>
+</UserControl>

@@ -1,0 +1,41 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <FontFamily x:Key="PolicePrincipale">Segoe UI</FontFamily>
+
+    <!-- Titre d'écran ou de fenêtre (24 px semi-gras) -->
+    <Style x:Key="StyleTitre" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource PolicePrincipale}" />
+        <Setter Property="FontSize" Value="24" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{StaticResource BrosseTexte}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+
+    <!-- Corps de texte standard (14 px) -->
+    <Style x:Key="StyleCorps" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource PolicePrincipale}" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="FontWeight" Value="Normal" />
+        <Setter Property="Foreground" Value="{StaticResource BrosseTexte}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+
+    <!-- Légende, libellé de champ et texte secondaire (12 px) -->
+    <Style x:Key="StyleLegende" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource PolicePrincipale}" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontWeight" Value="Normal" />
+        <Setter Property="Foreground" Value="{StaticResource BrosseTexteSecondaire}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+
+    <!-- Chiffre clé pour cartes statistiques et totaux (28 px gras) -->
+    <Style x:Key="StyleChiffreCle" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource PolicePrincipale}" />
+        <Setter Property="FontSize" Value="28" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="Foreground" Value="{StaticResource BrosseTexte}" />
+    </Style>
+
+</ResourceDictionary>

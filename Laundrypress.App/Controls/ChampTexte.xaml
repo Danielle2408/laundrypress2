@@ -1,0 +1,43 @@
+<UserControl x:Class="Laundrypress.App.Controls.ChampTexte"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:helpers="clr-namespace:Laundrypress.App.Helpers"
+             x:Name="Racine">
+    <StackPanel>
+        <!-- Libellé au-dessus du champ -->
+        <TextBlock x:Name="TexteLibelle"
+                   Style="{StaticResource StyleLegende}"
+                   Foreground="{StaticResource BrosseTexte}"
+                   FontWeight="SemiBold"
+                   Margin="0,0,0,6"
+                   Text="{Binding Libelle, ElementName=Racine}" />
+
+        <Grid>
+            <TextBox x:Name="ZoneSaisie"
+                     Text="{Binding Texte, ElementName=Racine, UpdateSourceTrigger=PropertyChanged}"
+                     FontSize="{Binding TailleTexte, ElementName=Racine}"
+                     IsReadOnly="{Binding EstLectureSeule, ElementName=Racine}"
+                     AcceptsReturn="{Binding PlusieursLignes, ElementName=Racine}"
+                     MaxLength="{Binding LongueurMaximale, ElementName=Racine}"
+                     helpers:ProprietesStyle.EnErreur="{Binding AUneErreur, ElementName=Racine}" />
+
+            <!-- Texte indicatif masqué dès que l'utilisateur saisit une valeur -->
+            <TextBlock x:Name="TextePlaceholder"
+                       Style="{StaticResource StyleCorps}"
+                       Foreground="{StaticResource BrosseTexteDiscret}"
+                       Margin="13,0"
+                       VerticalAlignment="Center"
+                       IsHitTestVisible="False"
+                       TextWrapping="NoWrap"
+                       TextTrimming="CharacterEllipsis"
+                       Text="{Binding Placeholder, ElementName=Racine}" />
+        </Grid>
+
+        <!-- Message d'erreur rouge affiché sous le champ (jamais de dialogue) -->
+        <TextBlock x:Name="TexteErreur"
+                   Style="{StaticResource StyleLegende}"
+                   Foreground="{StaticResource BrosseTexteDangerAccessible}"
+                   Margin="0,4,0,0"
+                   Text="{Binding MessageErreur, ElementName=Racine}" />
+    </StackPanel>
+</UserControl>

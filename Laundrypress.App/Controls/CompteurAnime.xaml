@@ -1,0 +1,8 @@
+<UserControl x:Class="Laundrypress.App.Controls.CompteurAnime"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Name="Racine" Loaded="Controle_Loaded" Unloaded="Controle_Unloaded">
+    <TextBlock x:Name="TexteMontant" FontFamily="{StaticResource PolicePrincipale}" FontWeight="Bold"
+               FontSize="{Binding TailleTexte, ElementName=Racine}"
+               Foreground="{Binding Foreground, ElementName=Racine}" Text="0"/>
+</UserControl>
