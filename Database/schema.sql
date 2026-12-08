@@ -159,7 +159,7 @@ CREATE TABLE IF NOT EXISTS parametre (
 );
 
 -- Le nom affiché est celui de l'application, y compris sur les bases déjà configurées.
-UPDATE parametre SET valeur = 'laundrypress' WHERE cle = 'nom_pressing';
+UPDATE parametre SET valeur = 'Laundrypress' WHERE cle = 'nom_pressing' AND valeur = 'laundrypress';
 
 -- ======================= INDEX =======================
 -- Accélèrent les requêtes les plus fréquentes

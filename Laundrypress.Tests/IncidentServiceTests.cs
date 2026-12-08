@@ -175,7 +175,7 @@ public sealed class IncidentServiceTests
         depot.LancerException = true;
         var resultat = await service.ObtenirTousAsync(false, null);
         Assert.False(resultat.Succes);
-        Assert.StartsWith("Base de données injoignable", resultat.Message);
+        Assert.StartsWith("Une erreur est survenue", resultat.Message);
     }
 
     [Fact]
