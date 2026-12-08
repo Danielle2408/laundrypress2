@@ -44,9 +44,13 @@
                             <TextBlock Style="{StaticResource StyleCorps}"
                                        FontWeight="SemiBold"
                                        Margin="0,0,0,16"
-                                       Text="Identité de l'application" />
+                                       Text="Informations du pressing" />
 
-                            <TextBlock Text="laundrypress" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,12" />
+                            <controls:ChampTexte Libelle="Nom du pressing"
+                                                 Texte="{Binding NomPressing}"
+                                                 Placeholder="ex. Mon Pressing"
+                                                 MessageErreur="{Binding ErreurNomPressing}"
+                                                 Margin="0,0,0,12" />
 
                             <controls:ChampTexte Libelle="Adresse"
                                                  Texte="{Binding Adresse}"
@@ -277,44 +281,6 @@
                                 <Button Style="{StaticResource BoutonSecondaire}" Content="Annuler" Command="{Binding AnnulerIdentiteCommand}" Margin="0,0,8,0" />
                                 <Button Style="{StaticResource BoutonPrimaire}" Content="Enregistrer" Command="{Binding EnregistrerIdentiteCommand}" />
                             </StackPanel>
-                        </StackPanel>
-                    </Border>
-                </Grid>
-
-                <Grid Margin="0,16,0,0" Visibility="{Binding EstAdmin, Converter={StaticResource BoolVersVisibilite}, Mode=OneWay}">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                    <Border Grid.Column="0" Style="{StaticResource StyleCarte}" Padding="18">
-                        <StackPanel>
-                            <TextBlock Style="{StaticResource StyleCorps}" FontWeight="SemiBold" Text="Messagerie WhatsApp"/>
-                            <TextBlock Style="{StaticResource StyleLegende}" Text="Ces réglages sont enregistrés sur ce poste uniquement." Margin="0,4,0,12"/>
-                            <ComboBox SelectedValue="{Binding ModeWhatsApp, Mode=TwoWay}" SelectedValuePath="Content" Margin="0,0,0,10"><ComboBoxItem Content="Lien"/><ComboBoxItem Content="Api"/></ComboBox>
-                            <controls:ChampTexte Libelle="Identifiant du numéro" Texte="{Binding IdNumeroWhatsApp, Mode=TwoWay}" MessageErreur="{Binding ErreurIdNumeroWhatsApp, Mode=OneWay}" Margin="0,0,0,8"/>
-                            <controls:ChampMotDePasse Libelle="Jeton d'accès" MotDePasse="{Binding JetonWhatsApp, Mode=TwoWay}" AfficherMotDePasse="{Binding AfficherJetonWhatsApp, Mode=TwoWay}" MessageErreur="{Binding ErreurJetonWhatsApp, Mode=OneWay}" Margin="0,0,0,8"/>
-                            <Button Command="{Binding BasculerAffichageJetonCommand}" HorizontalAlignment="Left" Padding="8,4" Margin="0,0,0,8"><StackPanel Orientation="Horizontal"><Path Data="{StaticResource IconeOeil}" Fill="{StaticResource BrosseTexte}" Width="16" Height="16" Stretch="Uniform" Margin="0,0,6,0"/><TextBlock Text="Afficher ou masquer le jeton"/></StackPanel></Button>
-                            <controls:ChampTexte Libelle="Version de l'API" Texte="{Binding VersionApiWhatsApp, Mode=TwoWay}" MessageErreur="{Binding ErreurVersionApiWhatsApp, Mode=OneWay}" Margin="0,0,0,8"/>
-                            <controls:ChampTexte Libelle="Modèle de facture" Texte="{Binding ModeleRecuWhatsApp, Mode=TwoWay}" MessageErreur="{Binding ErreurModeleRecuWhatsApp, Mode=OneWay}" Margin="0,0,0,8"/>
-                            <controls:ChampTexte Libelle="Modèle de rappel" Texte="{Binding ModeleRappelWhatsApp, Mode=TwoWay}" MessageErreur="{Binding ErreurModeleRappelWhatsApp, Mode=OneWay}" Margin="0,0,0,8"/>
-                            <controls:ChampTexte Libelle="Modèle d'avis prêt (API)" Texte="{Binding ModelePretWhatsApp, Mode=TwoWay}" MessageErreur="{Binding ErreurModelePretWhatsApp, Mode=OneWay}" Margin="0,0,0,8"/>
-                            <TextBlock Style="{StaticResource StyleLegende}" Text="Les modèles de rappel et d'avis prêt API doivent être approuvés par Meta avec un en-tête de type document pour joindre le reçu PDF." TextWrapping="Wrap" Margin="0,0,0,8"/>
-                            <controls:ChampTexte Libelle="Langue" Texte="{Binding LangueWhatsApp, Mode=TwoWay}" MessageErreur="{Binding ErreurLangueWhatsApp, Mode=OneWay}" Margin="0,0,0,8"/>
-                            <TextBlock Style="{StaticResource StyleLegende}" Text="API : compte Meta Business, numéro dédié, modèles approuvés et jeton d'accès." TextWrapping="Wrap" Margin="0,0,0,10"/>
-                            <controls:ChampTexte Libelle="Numéro de test" Texte="{Binding NumeroTestWhatsApp, Mode=TwoWay}" Placeholder="+237 677 123 456" Margin="0,0,0,8"/>
-                            <TextBlock Style="{StaticResource StyleLegende}" Text="{Binding MessageWhatsApp, Mode=OneWay}" TextWrapping="Wrap"/>
-                            <Button Style="{StaticResource BoutonSecondaire}" Content="Tester l'envoi" Command="{Binding TesterWhatsAppCommand}" HorizontalAlignment="Right" Margin="0,8,0,0"/>
-                            <Button Style="{StaticResource BoutonPrimaire}" Content="Enregistrer sur ce poste" Command="{Binding EnregistrerWhatsAppCommand}" HorizontalAlignment="Right" Margin="0,12,0,0"/>
-                        </StackPanel>
-                    </Border>
-                    <Border Grid.Column="2" Style="{StaticResource StyleCarte}" Padding="18">
-                        <StackPanel>
-                            <TextBlock Style="{StaticResource StyleCorps}" FontWeight="SemiBold" Text="Rappels"/>
-                            <controls:ChampTexte Libelle="Premier rappel après (jours)" Texte="{Binding RappelApres, Mode=TwoWay}" MessageErreur="{Binding ErreurRappelApres, Mode=OneWay}" Margin="0,8,0,8"/>
-                            <controls:ChampTexte Libelle="Intervalle entre rappels (jours)" Texte="{Binding RappelIntervalle, Mode=TwoWay}" MessageErreur="{Binding ErreurRappelIntervalle, Mode=OneWay}" Margin="0,0,0,8"/>
-                            <controls:ChampTexte Libelle="Nombre maximal de rappels" Texte="{Binding RappelMax, Mode=TwoWay}" MessageErreur="{Binding ErreurRappelMax, Mode=OneWay}" Margin="0,0,0,8"/>
-                            <controls:ChampTexte Libelle="Modèle de facture (Lien)" Texte="{Binding ModeleMessageRecu, Mode=TwoWay}" MessageErreur="{Binding ErreurModeleRecu, Mode=OneWay}" PlusieursLignes="True" Margin="0,0,0,8"/>
-                            <controls:ChampTexte Libelle="Modèle de rappel (Lien)" Texte="{Binding ModeleMessageRappel, Mode=TwoWay}" MessageErreur="{Binding ErreurModeleRappel, Mode=OneWay}" PlusieursLignes="True" Margin="0,0,0,8"/>
-                            <controls:ChampTexte Libelle="Avis de disponibilité (Lien)" Texte="{Binding ModeleMessagePret, Mode=TwoWay}" MessageErreur="{Binding ErreurModelePret, Mode=OneWay}" PlusieursLignes="True" Margin="0,0,0,8"/>
-                            <TextBlock Style="{StaticResource StyleLegende}" Text="Marqueurs : {client} {ticket} {date_prevue} {jours} {pressing} {adresse} {telephone}" TextWrapping="Wrap"/>
-                            <Button Style="{StaticResource BoutonPrimaire}" Content="Enregistrer les règles" Command="{Binding EnregistrerReglesCommand}" HorizontalAlignment="Right" Margin="0,12,0,0"/>
                         </StackPanel>
                     </Border>
                 </Grid>

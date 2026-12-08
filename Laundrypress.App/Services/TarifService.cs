@@ -222,9 +222,9 @@ public class TarifService : ITarifLecture
         _depot.ObtenirTarifs();
 
     /// <summary>
-    /// Renvoie le prix du couple service / vêtement. Si aucun tarif spécifique
-    /// n'est défini, reprend le tarif le plus bas du service afin qu'il reste
-    /// disponible pour tous les types de vêtements.
+    /// Renvoie le prix unitaire applicable lors d'un dépôt, ou null si le service
+    /// est désactivé OU si aucun prix n'existe pour ce couple service / vêtement
+    /// (le Dépôt affichera alors « Ce service n'est pas proposé pour ce vêtement »).
     /// </summary>
     public decimal? ObtenirPrixPourDepot(int serviceId, int typeVetementId)
     {
@@ -234,21 +234,25 @@ public class TarifService : ITarifLecture
         if (service is null)
             return null;
 
-        var prixType=_depot.ObtenirPrix(serviceId,typeVetementId);
-        if(prixType.HasValue)return prixType;
-        return _depot.ObtenirTarifs().Where(t=>t.ServiceId==serviceId).Select(t=>(decimal?)t.Prix).Min();
+        return _depot.ObtenirPrix(serviceId, typeVetementId);
     }
 
     /// <summary>
-    /// Renvoie tous les services actifs ; le tarif de référence du service est utilisé
-    /// si aucune valeur spécifique n'existe pour le vêtement sélectionné.
+    /// Renvoie les services ACTIFS disposant d'un tarif défini pour ce type de vêtement.
     /// </summary>
     public IReadOnlyList<Service> ServicesProposesPourType(int typeVetementId)
     {
         var servicesActifs = _depot.ObtenirServices(seulementActifs: true)
             .Where(s => s.Actif);
 
-        return servicesActifs.ToList();
+        var servicesAvecPrix = _depot.ObtenirTarifs()
+            .Where(t => t.TypeVetementId == typeVetementId)
+            .Select(t => t.ServiceId)
+            .ToHashSet();
+
+        return servicesActifs
+            .Where(s => servicesAvecPrix.Contains(s.Id))
+            .ToList();
     }
 
     // ==================== HELPERS PRIVÉS ====================

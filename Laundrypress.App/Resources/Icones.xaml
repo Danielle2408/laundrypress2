@@ -32,7 +32,6 @@
 
     <!-- Incidents : triangle d'alerte -->
     <Geometry x:Key="IconeIncidents">M12,3 L22,20 H2 Z M12,9.5 V13.5 M12,16.5 V17</Geometry>
-    <Geometry x:Key="IconeRappels">M18,9 A6,6 0 0 0 6,9 C6,16 3,17 3,19 H21 C21,17 18,16 18,9 Z M10,22 H14</Geometry>
 
     <!-- Clients : deux silhouettes -->
     <Geometry x:Key="IconeClients">M16,21 V19 A4,4 0 0 0 12,15 H6 A4,4 0 0 0 2,19 V21 M9,11 A4,4 0 1 0 9,3 A4,4 0 1 0 9,11 Z M22,21 V19 A4,4 0 0 0 19,15.2 M16,3.2 A4,4 0 0 1 16,10.8</Geometry>

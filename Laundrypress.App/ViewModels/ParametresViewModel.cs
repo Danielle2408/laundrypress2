@@ -1,7 +1,6 @@
 using System.Globalization;
 using System.Reflection;
 using System.Windows;
-using System.Net.Http;
 using Dapper;
 using Microsoft.Win32;
 using Laundrypress.App.Data;
@@ -25,11 +24,6 @@ public class ParametresViewModel : ViewModelBase
     private readonly SauvegardeService _sauvegardeService;
     private readonly DonneesDemoService _donneesDemoService;
     private readonly Func<Task<string>> _lireVersionSchema;
-    private ConfigurationWhatsApp _configurationWhatsApp = new();
-    private bool _afficherJetonWhatsApp;
-    private string _messageWhatsApp = string.Empty;
-    private string _numeroTestWhatsApp = string.Empty;
-    private bool _testWhatsAppEnCours;
 
     // --- Carte identité ---
     private string _nomPressing = string.Empty;
@@ -56,10 +50,6 @@ public class ParametresViewModel : ViewModelBase
     private string _erreurSeuilPoints = string.Empty;
     private string _erreurRemiseFidelite = string.Empty;
     private string _erreurJoursAbandon = string.Empty;
-    private string _rappelApres = "2", _rappelIntervalle = "3", _rappelMax = "3";
-    private string _modeleMessageRecu = string.Empty, _modeleMessageRappel = string.Empty, _modeleMessagePret = string.Empty;
-    private string _erreurRappelApres = string.Empty, _erreurRappelIntervalle = string.Empty, _erreurRappelMax = string.Empty;
-    private string _erreurModeleRecu = string.Empty, _erreurModeleRappel = string.Empty, _erreurModelePret = string.Empty;
 
     // --- Carte serveur ---
     private string _hoteAffiche = string.Empty;
@@ -111,13 +101,9 @@ public class ParametresViewModel : ViewModelBase
 #endif
         ChargerDonneesDemoCommand = new RelayCommand(async () => await GererDonneesDemoAsync(charger: true), () => EstAdmin && !DonneesDemoEnCours);
         SupprimerDonneesDemoCommand = new RelayCommand(async () => await GererDonneesDemoAsync(charger: false), () => EstAdmin && !DonneesDemoEnCours);
-        EnregistrerWhatsAppCommand = new RelayCommand(async () => await EnregistrerWhatsAppAsync(), () => EstAdmin);
-        BasculerAffichageJetonCommand = new RelayCommand(() => AfficherJetonWhatsApp=!AfficherJetonWhatsApp);
-        TesterWhatsAppCommand = new RelayCommand(async () => await TesterWhatsAppAsync(), () => EstAdmin && !_testWhatsAppEnCours);
 
         ChargerIdentite();
         ChargerRegles();
-        ChargerWhatsApp();
         ChargerInfoServeur();
         _ = ActualiserVersionSchemaAsync();
     }
@@ -134,29 +120,6 @@ public class ParametresViewModel : ViewModelBase
     public RelayCommand OuvrirGalerieCommand { get; }
     public RelayCommand ChargerDonneesDemoCommand { get; }
     public RelayCommand SupprimerDonneesDemoCommand { get; }
-    public RelayCommand EnregistrerWhatsAppCommand { get; }
-    public RelayCommand BasculerAffichageJetonCommand { get; }
-    public RelayCommand TesterWhatsAppCommand { get; }
-    public string NumeroTestWhatsApp { get=>_numeroTestWhatsApp; set=>SetProperty(ref _numeroTestWhatsApp,value); }
-    public bool TestWhatsAppEnCours { get=>_testWhatsAppEnCours; private set { if(SetProperty(ref _testWhatsAppEnCours,value))TesterWhatsAppCommand.RaiseCanExecuteChanged(); } }
-    public ConfigurationWhatsApp ConfigurationWhatsApp { get=>_configurationWhatsApp; private set=>SetProperty(ref _configurationWhatsApp,value); }
-    public bool AfficherJetonWhatsApp { get=>_afficherJetonWhatsApp; set=>SetProperty(ref _afficherJetonWhatsApp,value); }
-    public string MessageWhatsApp { get=>_messageWhatsApp; private set=>SetProperty(ref _messageWhatsApp,value); }
-    public string ModeWhatsApp { get=>ConfigurationWhatsApp.Mode.ToString(); set { if(Enum.TryParse<ModeWhatsApp>(value,true,out var m)){ConfigurationWhatsApp=ConfigurationWhatsApp with{Mode=m};OnPropertyChanged(nameof(ModeWhatsApp));} } }
-    public string IdNumeroWhatsApp { get=>ConfigurationWhatsApp.IdNumero; set=>ConfigurationWhatsApp=ConfigurationWhatsApp with{IdNumero=value??string.Empty}; }
-    public string JetonWhatsApp { get=>ConfigurationWhatsApp.Jeton; set=>ConfigurationWhatsApp=ConfigurationWhatsApp with{Jeton=value??string.Empty}; }
-    public string VersionApiWhatsApp { get=>ConfigurationWhatsApp.VersionApi; set=>ConfigurationWhatsApp=ConfigurationWhatsApp with{VersionApi=value??string.Empty}; }
-    public string ModeleRecuWhatsApp { get=>ConfigurationWhatsApp.ModeleRecu; set=>ConfigurationWhatsApp=ConfigurationWhatsApp with{ModeleRecu=value??string.Empty}; }
-    public string ModeleRappelWhatsApp { get=>ConfigurationWhatsApp.ModeleRappel; set=>ConfigurationWhatsApp=ConfigurationWhatsApp with{ModeleRappel=value??string.Empty}; }
-    public string ModelePretWhatsApp { get=>ConfigurationWhatsApp.ModelePret; set=>ConfigurationWhatsApp=ConfigurationWhatsApp with{ModelePret=value??string.Empty}; }
-    public string LangueWhatsApp { get=>ConfigurationWhatsApp.Langue; set=>ConfigurationWhatsApp=ConfigurationWhatsApp with{Langue=value??string.Empty}; }
-    public string ErreurIdNumeroWhatsApp => ConfigurationWhatsApp.Valider().GetValueOrDefault(nameof(ConfigurationWhatsApp.IdNumero),string.Empty);
-    public string ErreurJetonWhatsApp => ConfigurationWhatsApp.Valider().GetValueOrDefault(nameof(ConfigurationWhatsApp.Jeton),string.Empty);
-    public string ErreurVersionApiWhatsApp => ConfigurationWhatsApp.Valider().GetValueOrDefault(nameof(ConfigurationWhatsApp.VersionApi),string.Empty);
-    public string ErreurModeleRecuWhatsApp => ConfigurationWhatsApp.Valider().GetValueOrDefault(nameof(ConfigurationWhatsApp.ModeleRecu),string.Empty);
-    public string ErreurModeleRappelWhatsApp => ConfigurationWhatsApp.Valider().GetValueOrDefault(nameof(ConfigurationWhatsApp.ModeleRappel),string.Empty);
-    public string ErreurModelePretWhatsApp => ConfigurationWhatsApp.Valider().GetValueOrDefault(nameof(ConfigurationWhatsApp.ModelePret),string.Empty);
-    public string ErreurLangueWhatsApp => ConfigurationWhatsApp.Valider().GetValueOrDefault(nameof(ConfigurationWhatsApp.Langue),string.Empty);
     public bool EstDebug => ModeCompilation.EstDebug;
     public bool EstAdmin => _auth.PeutAcceder(Ecrans.Parametres);
     public bool DonneesDemoEnCours
@@ -260,18 +223,6 @@ public class ParametresViewModel : ViewModelBase
     public string ErreurSeuilPoints { get => _erreurSeuilPoints; set => SetProperty(ref _erreurSeuilPoints, value); }
     public string ErreurRemiseFidelite { get => _erreurRemiseFidelite; set => SetProperty(ref _erreurRemiseFidelite, value); }
     public string ErreurJoursAbandon { get => _erreurJoursAbandon; set => SetProperty(ref _erreurJoursAbandon, value); }
-    public string RappelApres { get=>_rappelApres; set=>SetProperty(ref _rappelApres,value); }
-    public string RappelIntervalle { get=>_rappelIntervalle; set=>SetProperty(ref _rappelIntervalle,value); }
-    public string RappelMax { get=>_rappelMax; set=>SetProperty(ref _rappelMax,value); }
-    public string ModeleMessageRecu { get=>_modeleMessageRecu; set=>SetProperty(ref _modeleMessageRecu,value); }
-    public string ModeleMessageRappel { get=>_modeleMessageRappel; set=>SetProperty(ref _modeleMessageRappel,value); }
-    public string ModeleMessagePret { get=>_modeleMessagePret; set=>SetProperty(ref _modeleMessagePret,value); }
-    public string ErreurRappelApres { get=>_erreurRappelApres; private set=>SetProperty(ref _erreurRappelApres,value); }
-    public string ErreurRappelIntervalle { get=>_erreurRappelIntervalle; private set=>SetProperty(ref _erreurRappelIntervalle,value); }
-    public string ErreurRappelMax { get=>_erreurRappelMax; private set=>SetProperty(ref _erreurRappelMax,value); }
-    public string ErreurModeleRecu { get=>_erreurModeleRecu; private set=>SetProperty(ref _erreurModeleRecu,value); }
-    public string ErreurModeleRappel { get=>_erreurModeleRappel; private set=>SetProperty(ref _erreurModeleRappel,value); }
-    public string ErreurModelePret { get=>_erreurModelePret; private set=>SetProperty(ref _erreurModelePret,value); }
 
     // ==================== PROPRIÉTÉS SERVEUR ====================
 
@@ -360,45 +311,7 @@ public class ParametresViewModel : ViewModelBase
         SeuilPointsTexte = c.SeuilPointsRemise.ToString(CultureInfo.InvariantCulture);
         RemiseFideliteTexte = c.RemiseFidelitePourcent.ToString(CultureInfo.InvariantCulture);
         JoursAbandonTexte = c.JoursAbandon.ToString(CultureInfo.InvariantCulture);
-        RappelApres=c.RappelApresJours.ToString(CultureInfo.InvariantCulture); RappelIntervalle=c.RappelIntervalleJours.ToString(CultureInfo.InvariantCulture); RappelMax=c.RappelMax.ToString(CultureInfo.InvariantCulture);
-        ModeleMessageRecu=c.ModeleMessageRecu; ModeleMessageRappel=c.ModeleMessageRappel; ModeleMessagePret=c.ModeleMessagePret;
         EffacerErreursRegles();
-    }
-
-    private void ChargerWhatsApp()
-    {
-        ConfigurationWhatsApp=_configService.ObtenirWhatsApp();
-        OnPropertyChanged(nameof(ModeWhatsApp));OnPropertyChanged(nameof(IdNumeroWhatsApp));OnPropertyChanged(nameof(JetonWhatsApp));
-        OnPropertyChanged(nameof(VersionApiWhatsApp));OnPropertyChanged(nameof(ModeleRecuWhatsApp));OnPropertyChanged(nameof(ModeleRappelWhatsApp));OnPropertyChanged(nameof(ModelePretWhatsApp));OnPropertyChanged(nameof(LangueWhatsApp));
-    }
-
-    private async Task EnregistrerWhatsAppAsync()
-    {
-        if(!EstAdmin){MessageWhatsApp="Accès refusé.";return;}
-        var erreurs=ConfigurationWhatsApp.Valider();
-        foreach(var nom in new[]{nameof(ErreurIdNumeroWhatsApp),nameof(ErreurJetonWhatsApp),nameof(ErreurVersionApiWhatsApp),nameof(ErreurModeleRecuWhatsApp),nameof(ErreurModeleRappelWhatsApp),nameof(ErreurModelePretWhatsApp),nameof(ErreurLangueWhatsApp)})OnPropertyChanged(nom);
-        if(erreurs.Count>0){MessageWhatsApp=string.Join(" ",erreurs.Values);return;}
-        var resultat=await Task.Run(()=>_configService.EnregistrerWhatsApp(ConfigurationWhatsApp));
-        MessageWhatsApp=resultat.Message;
-    }
-
-    private async Task TesterWhatsAppAsync()
-    {
-        if(!EstAdmin)return;
-        TestWhatsAppEnCours=true;
-        try
-        {
-            ResultatEnvoi resultat;
-            if(ConfigurationWhatsApp.Mode==Laundrypress.App.Models.ModeWhatsApp.Api)
-            {
-                using var http=new HttpClient();
-                resultat=await new Laundrypress.App.Services.Messagerie.WhatsAppApiService(http,ConfigurationWhatsApp).TesterAsync(NumeroTestWhatsApp);
-            }
-            else resultat=await new Laundrypress.App.Services.Messagerie.WhatsAppLienService().TesterAsync(NumeroTestWhatsApp);
-            MessageWhatsApp=resultat.Message;
-        }
-        catch(Exception ex){Journal.Erreur("Test de configuration WhatsApp impossible",ex);MessageWhatsApp="Le test WhatsApp a échoué. Vérifiez les réglages.";}
-        finally{TestWhatsAppEnCours=false;}
     }
 
     private void EffacerErreursIdentite()
@@ -418,7 +331,6 @@ public class ParametresViewModel : ViewModelBase
         ErreurSeuilPoints = string.Empty;
         ErreurRemiseFidelite = string.Empty;
         ErreurJoursAbandon = string.Empty;
-        ErreurRappelApres=ErreurRappelIntervalle=ErreurRappelMax=ErreurModeleRecu=ErreurModeleRappel=ErreurModelePret=string.Empty;
     }
 
     // ==================== ENREGISTREMENT IDENTITÉ ====================
@@ -534,11 +446,6 @@ public class ParametresViewModel : ViewModelBase
             candidats.JoursAbandon = abandon;
         else { ErreurJoursAbandon = errAbandon; erreurParsing = true; }
 
-        if(EssayerLireEntier(RappelApres,out var rappApres,out var errRap))candidats.RappelApresJours=rappApres;else{ErreurRappelApres=errRap;erreurParsing=true;}
-        if(EssayerLireEntier(RappelIntervalle,out var rappIntervalle,out var errInt))candidats.RappelIntervalleJours=rappIntervalle;else{ErreurRappelIntervalle=errInt;erreurParsing=true;}
-        if(EssayerLireEntier(RappelMax,out var rappMax,out var errMax))candidats.RappelMax=rappMax;else{ErreurRappelMax=errMax;erreurParsing=true;}
-        candidats.ModeleMessageRecu=ModeleMessageRecu; candidats.ModeleMessageRappel=ModeleMessageRappel; candidats.ModeleMessagePret=ModeleMessagePret;
-
         var erreurs = candidats.Valider();
 
         if (string.IsNullOrEmpty(ErreurDelaiStandard))
@@ -559,12 +466,6 @@ public class ParametresViewModel : ViewModelBase
 
         if (string.IsNullOrEmpty(ErreurJoursAbandon))
             ErreurJoursAbandon = erreurs.GetValueOrDefault(nameof(ParametresPressing.JoursAbandon), string.Empty);
-        ErreurRappelApres=erreurs.GetValueOrDefault(nameof(ParametresPressing.RappelApresJours),ErreurRappelApres);
-        ErreurRappelIntervalle=erreurs.GetValueOrDefault(nameof(ParametresPressing.RappelIntervalleJours),ErreurRappelIntervalle);
-        ErreurRappelMax=erreurs.GetValueOrDefault(nameof(ParametresPressing.RappelMax),ErreurRappelMax);
-        ErreurModeleRecu=erreurs.GetValueOrDefault(nameof(ParametresPressing.ModeleMessageRecu),string.Empty);
-        ErreurModeleRappel=erreurs.GetValueOrDefault(nameof(ParametresPressing.ModeleMessageRappel),string.Empty);
-        ErreurModelePret=erreurs.GetValueOrDefault(nameof(ParametresPressing.ModeleMessagePret),string.Empty);
 
         if (erreurParsing ||
             !string.IsNullOrEmpty(ErreurDelaiStandard) ||
@@ -572,7 +473,7 @@ public class ParametresViewModel : ViewModelBase
             !string.IsNullOrEmpty(ErreurSupplementUrgence) ||
             !string.IsNullOrEmpty(ErreurSeuilPoints) ||
             !string.IsNullOrEmpty(ErreurRemiseFidelite) ||
-            !string.IsNullOrEmpty(ErreurJoursAbandon) || !string.IsNullOrEmpty(ErreurRappelApres) || !string.IsNullOrEmpty(ErreurRappelIntervalle) || !string.IsNullOrEmpty(ErreurRappelMax) || !string.IsNullOrEmpty(ErreurModeleRecu) || !string.IsNullOrEmpty(ErreurModeleRappel) || !string.IsNullOrEmpty(ErreurModelePret))
+            !string.IsNullOrEmpty(ErreurJoursAbandon))
         {
             return;
         }
